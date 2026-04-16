@@ -1,0 +1,2640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="KAMFA"/>
+<meta name="theme-color" content="#060818"/>
+<title>KAMFA</title>
+<!-- Supabase JS 라이브러리 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --B:#1B55E8;--Bd:#1040C0;--Bl:#EBF2FF;--Bm:#4478F5;
+  --K:#060818;--g7:#374151;--g5:#6B7280;--g4:#9CA3AF;
+  --g3:#D1D5DB;--g2:#E5E7EB;--g1:#F3F4F6;--g0:#F9FAFB;
+  --W:#FFFFFF;--R:#EF4444;--G:#10B981;--A:#F59E0B;
+  --sat:env(safe-area-inset-top,44px);
+  --sab:env(safe-area-inset-bottom,24px);
+}
+html,body{height:100%;overflow:hidden;background:#060818;}
+body{font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;-webkit-font-smoothing:antialiased;}
+#app{position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--W);overflow:hidden;display:flex;flex-direction:column;}
+
+/* SPLASH */
+#spl{position:absolute;inset:0;z-index:999;background:var(--K);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s,transform .5s;}
+#spl.out{opacity:0;transform:scale(1.04);pointer-events:none;}
+.sw{font-size:52px;font-weight:900;color:#fff;letter-spacing:6px;margin-bottom:6px;}
+.sw em{color:var(--Bm);font-style:normal;}
+.st2{font-size:10px;color:rgba(255,255,255,.3);letter-spacing:2px;margin-bottom:52px;}
+.sp-bar{width:150px;height:2px;background:rgba(255,255,255,.1);border-radius:1px;overflow:hidden;}
+.sp-fill{height:100%;background:var(--Bm);width:0%;transition:width .08s linear;}
+
+/* SCREENS */
+.sc{display:none;flex-direction:column;height:100%;overflow:hidden;}
+.sc.on{display:flex;animation:scIn .2s ease both;}
+@keyframes scIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.scr{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+.scr::-webkit-scrollbar{display:none;}
+
+/* STATUS BARS */
+.sbk{background:var(--K);padding-top:var(--sat);}
+.sbb{background:var(--Bd);padding-top:var(--sat);}
+.sbg{background:#065F46;padding-top:var(--sat);}
+.sbw{background:var(--W);padding-top:var(--sat);}
+.si{display:flex;justify-content:space-between;padding:7px 20px 0;}
+.si span{font-size:11px;font-weight:700;}
+.sbk .si span,.sbb .si span,.sbg .si span{color:#fff;}
+.sbw .si span{color:var(--K);}
+
+/* HEADERS */
+.hd{padding:10px 20px 14px;display:flex;align-items:center;justify-content:space-between;}
+.hdk{background:var(--K);}
+.hdb{background:var(--Bd);}
+.hdg{background:#065F46;}
+.hdw{background:var(--W);border-bottom:1px solid var(--g2);}
+.logo{font-size:22px;font-weight:900;color:#fff;letter-spacing:3px;}
+.logo em{color:var(--Bm);font-style:normal;}
+.logos{font-size:9px;color:rgba(255,255,255,.3);letter-spacing:.5px;margin-top:1px;}
+.ib{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;position:relative;}
+.pip{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--R);border:1.5px solid var(--K);}
+.bk{background:none;border:none;cursor:pointer;font-size:22px;width:34px;display:flex;align-items:center;justify-content:center;}
+.bkw{color:#fff;}.bkb{color:var(--K);}
+.ht{font-size:16px;font-weight:900;}
+.htw{color:#fff;}.htb{color:var(--K);}
+
+/* PAD */
+.pd{padding:14px;background:var(--g0);}
+.pdw{padding:14px;background:var(--W);}
+
+/* LOADING OVERLAY */
+#loading{position:absolute;inset:0;background:rgba(6,8,24,.7);z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;backdrop-filter:blur(3px);}
+#loading.on{display:flex;}
+.ld-spin{width:40px;height:40px;border:3px solid rgba(255,255,255,.2);border-top-color:var(--Bm);border-radius:50%;animation:sr .8s linear infinite;}
+.ld-txt{color:#fff;font-size:13px;font-weight:700;}
+@keyframes sr{to{transform:rotate(360deg)}}
+
+/* HERO */
+.hero{background:var(--K);border-radius:20px;padding:22px 20px 20px;margin-bottom:12px;position:relative;overflow:hidden;}
+.hg1{position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(27,85,232,.4) 0%,transparent 70%);pointer-events:none;}
+.hg2{position:absolute;left:-25px;bottom:-35px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(68,120,245,.22) 0%,transparent 70%);pointer-events:none;}
+.hlive{display:inline-flex;align-items:center;gap:6px;background:rgba(27,85,232,.18);border:1px solid rgba(68,120,245,.3);border-radius:20px;padding:5px 12px;margin-bottom:11px;}
+.ld2{width:6px;height:6px;border-radius:50%;background:var(--Bm);animation:lp 1.4s ease infinite;}
+@keyframes lp{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.85)}}
+.hlive-t{font-size:10px;font-weight:800;color:var(--Bm);}
+.hh{font-size:22px;font-weight:900;color:#fff;line-height:1.22;margin-bottom:7px;position:relative;}
+.hs2{font-size:12px;color:rgba(255,255,255,.46);margin-bottom:18px;position:relative;}
+.hcta{display:inline-flex;align-items:center;gap:7px;background:var(--B);border:none;border-radius:24px;padding:11px 22px;font-size:13px;font-weight:800;color:#fff;cursor:pointer;position:relative;transition:transform .15s;}
+.hcta:active{transform:scale(.97);}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 20px;}
+.empty-ico{font-size:40px;margin-bottom:12px;}
+.empty-t{font-size:14px;font-weight:700;color:var(--g5);margin-bottom:6px;}
+.empty-s{font-size:12px;color:var(--g4);line-height:1.6;}
+
+/* TIMER */
+.tm{background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:13px 15px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;cursor:pointer;}
+.tml{display:flex;align-items:center;gap:11px;}
+.tmi{width:40px;height:40px;border-radius:11px;background:var(--Bl);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.tmt{font-size:13px;font-weight:700;color:var(--K);}
+.tms{font-size:10px;color:var(--g5);margin-top:2px;}
+.tmv{background:#FEF2F2;border-radius:10px;padding:8px 14px;font-size:16px;font-weight:900;color:var(--R);font-variant-numeric:tabular-nums;}
+
+/* STATS */
+.sts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px;}
+.stc{background:var(--W);border-radius:12px;border:1px solid var(--g2);padding:13px 8px;text-align:center;}
+.stn{font-size:24px;font-weight:900;color:var(--Bd);}
+.stl{font-size:10px;color:var(--g5);margin-top:2px;}
+
+/* SEC */
+.sec{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.sct{font-size:14px;font-weight:900;color:var(--K);}
+.scm{background:none;border:none;font-size:11px;color:var(--B);font-weight:700;cursor:pointer;}
+
+/* MATCH CARD */
+.mc{background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:14px;margin-bottom:10px;}
+.mct{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.mcr{font-size:10px;color:var(--g5);font-weight:600;}
+.bdg{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;}
+.bl2{background:#EFF6FF;color:var(--B);}
+.bd3{width:5px;height:5px;border-radius:50%;background:var(--B);animation:lp 1s infinite;}
+.bu2{background:#F0FDF4;color:#065F46;}
+.bn2{background:var(--g1);color:var(--g4);}
+.mcb{display:flex;align-items:center;}
+.mt3{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.mav{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;}
+.mn2{font-size:10px;font-weight:700;color:var(--K);text-align:center;line-height:1.3;}
+.msc{padding:0 14px;text-align:center;}
+.mscore{font-size:26px;font-weight:900;color:var(--K);letter-spacing:2px;}
+.mvs{font-size:18px;font-weight:700;color:var(--g3);}
+.mtime2{font-size:10px;color:var(--g5);margin-top:4px;}
+.mvn{font-size:10px;color:var(--g4);text-align:center;margin-top:9px;}
+
+/* PLAYER CARD */
+.pc{background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:14px;margin-bottom:10px;}
+.pc-top{display:flex;align-items:center;gap:12px;}
+.pc-av{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;flex-shrink:0;}
+.pc-name{font-size:15px;font-weight:700;color:var(--K);}
+.pc-meta{font-size:11px;color:var(--g5);margin-top:3px;}
+.pc-badges{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;}
+.pc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--g1);}
+.pc-stat{text-align:center;}
+.pc-stat-n{font-size:18px;font-weight:900;color:var(--Bd);}
+.pc-stat-l{font-size:9px;color:var(--g5);margin-top:1px;}
+
+/* TEAM CARD */
+.tc3{background:var(--W);border-radius:16px;border:1px solid var(--g2);overflow:hidden;margin-bottom:12px;}
+.tc3-hdr{padding:16px;display:flex;align-items:center;gap:14px;}
+.tc3-bdg{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;flex-shrink:0;}
+.tc3-name{font-size:16px;font-weight:900;color:var(--K);}
+.tc3-meta{font-size:11px;color:var(--g5);margin-top:3px;}
+.tc3-stats{display:grid;grid-template-columns:repeat(3,1fr);background:var(--g0);border-top:1px solid var(--g1);}
+.tc3-stat{padding:10px 8px;text-align:center;border-right:1px solid var(--g1);}
+.tc3-stat:last-child{border-right:none;}
+.tc3-stat-n{font-size:17px;font-weight:900;color:var(--Bd);}
+.tc3-stat-l{font-size:9px;color:var(--g5);margin-top:1px;}
+
+/* BADGES */
+.pb{font-size:9px;font-weight:800;padding:2px 7px;border-radius:9px;display:inline-block;}
+.pfw{background:#FEE2E2;color:#991B1B;}
+.pmf{background:#DBEAFE;color:#1E40AF;}
+.pdf{background:#D1FAE5;color:#065F46;}
+.pgk{background:#FEF3C7;color:#92400E;}
+.pex{background:var(--Bl);color:var(--Bd);}
+.pregion{background:#F3E8FF;color:#6B21A8;font-size:9px;font-weight:800;padding:2px 7px;border-radius:9px;display:inline-block;}
+.pcap{background:#FEF3C7;color:#92400E;font-size:9px;font-weight:800;padding:2px 7px;border-radius:9px;display:inline-block;}
+
+/* HSCROLL */
+.hs2{overflow-x:auto;margin:0 -14px;padding:0 14px 4px;}
+.hs2::-webkit-scrollbar{display:none;}
+.hsr{display:flex;gap:10px;padding-bottom:10px;}
+
+/* TRANSFER MINI */
+.tcm2{width:215px;flex-shrink:0;background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:14px;}
+.tcmt{display:flex;align-items:center;gap:10px;margin-bottom:11px;}
+.tcmav{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#fff;flex-shrink:0;}
+.tcmn{font-size:13px;font-weight:700;color:var(--K);}
+.tcmb{text-align:right;margin-left:auto;flex-shrink:0;}
+.tcma{font-size:16px;font-weight:900;color:var(--Bd);}
+.tcml{font-size:9px;color:var(--g5);margin-top:1px;}
+.bb{background:var(--g1);border-radius:3px;height:4px;margin-bottom:10px;overflow:hidden;}
+.bf{height:100%;background:var(--B);border-radius:3px;width:0%;transition:width 1.2s ease;}
+.tbot{display:flex;justify-content:space-between;align-items:center;}
+.bct{font-size:10px;color:var(--g5);}
+.bact{background:var(--K);border:none;border-radius:8px;padding:7px 14px;font-size:11px;font-weight:800;color:#fff;cursor:pointer;}
+
+/* FILTER TABS */
+.ftabs{display:flex;overflow-x:auto;gap:8px;margin-bottom:14px;padding-bottom:2px;}
+.ftabs::-webkit-scrollbar{display:none;}
+.ftab{flex-shrink:0;background:var(--W);border:1px solid var(--g2);border-radius:20px;padding:7px 14px;font-size:11px;font-weight:700;color:var(--g5);cursor:pointer;white-space:nowrap;}
+.ftab.on{background:var(--B);border-color:var(--B);color:#fff;}
+
+/* BNAV */
+.bn{background:var(--W);border-top:1px solid var(--g2);display:flex;padding:7px 0;padding-bottom:calc(7px + var(--sab));flex-shrink:0;}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:5px 0;}
+.ni-i{font-size:20px;filter:grayscale(1) opacity(.32);}
+.ni.on .ni-i{filter:none;}
+.ni-l{font-size:9px;color:var(--g3);font-weight:600;}
+.ni.on .ni-l{color:var(--B);font-weight:800;}
+.ni-d{width:4px;height:4px;border-radius:50%;background:var(--B);}
+.ni-wrap{position:relative;display:inline-block;}
+.ni-badge{position:absolute;top:-3px;right:-5px;min-width:14px;height:14px;border-radius:7px;background:var(--R);color:#fff;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 3px;}
+
+/* FORMS */
+.fl{font-size:11px;font-weight:700;color:var(--g7);margin-bottom:5px;}
+.rq{color:var(--R);}
+.fi{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--g3);font-size:14px;color:var(--K);background:var(--g0);outline:none;font-family:inherit;transition:border-color .2s;margin-bottom:12px;}
+.fi:focus{border-color:var(--B);background:var(--W);}
+.fta{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--g3);font-size:13px;color:var(--K);background:var(--g0);outline:none;font-family:inherit;resize:none;transition:border-color .2s;margin-bottom:12px;line-height:1.6;}
+.fta:focus{border-color:var(--B);}
+.fsl{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--g3);font-size:13px;color:var(--K);background:var(--g0);outline:none;font-family:inherit;appearance:none;cursor:pointer;margin-bottom:12px;}
+.fsl:focus{border-color:var(--B);}
+.btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;transition:transform .15s;}
+.btn:active{transform:scale(.98);}
+.btnd{background:var(--K);color:#fff;}
+.btnb{background:var(--B);color:#fff;}
+.btnr{background:var(--R);color:#fff;}
+.btng2{background:var(--G);color:#fff;}
+.btn-sm{padding:9px 14px;font-size:12px;border-radius:9px;width:auto;}
+.btnghost{background:none;border:none;font-size:13px;font-weight:700;color:var(--g5);cursor:pointer;width:100%;padding:12px;font-family:inherit;}
+.gbtn{width:100%;padding:13px;background:var(--W);border:1.5px solid var(--g2);border-radius:12px;font-size:14px;font-weight:700;color:var(--K);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:11px;font-family:inherit;}
+.dv{display:flex;align-items:center;gap:12px;margin:16px 0;}
+.dv hr{flex:1;border:none;border-top:1px solid var(--g2);}
+.dv span{font-size:11px;color:var(--g4);}
+.sw2{text-align:center;font-size:12px;color:var(--g5);cursor:pointer;margin-top:16px;}
+.sw2 b{color:var(--B);}
+
+/* POS / FOOT */
+.pgr{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px;}
+.po{padding:9px 4px;border-radius:9px;border:1px solid var(--g2);font-size:11px;font-weight:800;text-align:center;cursor:pointer;background:var(--W);color:var(--g5);}
+.po.sl{background:var(--B);border-color:var(--B);color:#fff;}
+.fgr{display:flex;gap:7px;margin-bottom:12px;}
+.fo{flex:1;padding:9px;border-radius:9px;border:1px solid var(--g2);font-size:11px;font-weight:700;text-align:center;cursor:pointer;background:var(--W);color:var(--g5);}
+.fo.sl{background:var(--B);border-color:var(--B);color:#fff;}
+
+/* PROFILE */
+.pt{background:var(--K);padding:22px 20px 20px;display:flex;flex-direction:column;align-items:center;flex-shrink:0;position:relative;overflow:hidden;}
+.pt::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 70% 0%,rgba(27,85,232,.32) 0%,transparent 58%);}
+.pav2{width:76px;height:76px;border-radius:50%;background:var(--B);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;margin-bottom:10px;border:3px solid rgba(255,255,255,.12);position:relative;}
+.pnm{color:#fff;font-size:19px;font-weight:900;position:relative;}
+.ptm{color:rgba(255,255,255,.45);font-size:11px;margin-top:3px;position:relative;}
+.pbd{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap;justify-content:center;position:relative;}
+.pbdg{font-size:10px;font-weight:700;padding:4px 12px;border-radius:20px;background:rgba(255,255,255,.08);color:#fff;}
+.pbdgb{background:var(--B);}
+.pst{display:grid;grid-template-columns:repeat(3,1fr);background:var(--W);border-bottom:1px solid var(--g2);flex-shrink:0;}
+.ps{padding:14px 8px;text-align:center;border-right:1px solid var(--g2);}
+.ps:last-child{border-right:none;}
+.psn{font-size:21px;font-weight:900;color:var(--Bd);}
+.psl{font-size:10px;color:var(--g5);margin-top:2px;}
+.mg{margin:10px 14px;background:var(--W);border-radius:14px;border:1px solid var(--g2);overflow:hidden;}
+.mi2{display:flex;align-items:center;gap:11px;padding:14px;border-bottom:1px solid var(--g1);cursor:pointer;transition:background .15s;}
+.mi2:last-child{border-bottom:none;}
+.mi2:active{background:var(--g0);}
+.mico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.mil{font-size:13px;color:var(--K);flex:1;}
+.mia{font-size:14px;color:var(--g3);}
+.mib{font-size:9px;font-weight:800;padding:2px 8px;border-radius:20px;background:var(--R);color:#fff;}
+
+/* MODAL */
+.mbd{position:absolute;inset:0;background:rgba(6,8,24,.65);display:none;align-items:flex-end;z-index:80;backdrop-filter:blur(4px);}
+.mbd.on{display:flex;}
+.msh{background:var(--W);border-radius:26px 26px 0 0;padding:22px 22px calc(22px + var(--sab));width:100%;animation:shup .28s cubic-bezier(.32,.72,0,1) both;max-height:90vh;overflow-y:auto;}
+.msh::-webkit-scrollbar{display:none;}
+@keyframes shup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.mhd{width:36px;height:4px;background:var(--g2);border-radius:2px;margin:0 auto 20px;}
+.mt2{font-size:17px;font-weight:900;color:var(--K);margin-bottom:4px;}
+.ms2{font-size:12px;color:var(--g5);margin-bottom:16px;}
+.bi{width:100%;padding:13px 15px;border-radius:10px;border:1.5px solid var(--B);font-size:18px;font-weight:700;color:var(--K);background:var(--W);outline:none;font-family:inherit;margin-bottom:11px;}
+.bp{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px;}
+.bpr{padding:7px 14px;border-radius:8px;border:1px solid var(--g2);font-size:11px;font-weight:700;color:var(--g7);cursor:pointer;background:var(--W);}
+
+/* TOAST */
+.toast{position:absolute;bottom:calc(76px + var(--sab));left:50%;transform:translateX(-50%) translateY(20px);background:rgba(6,8,24,.92);color:#fff;font-size:12px;font-weight:700;padding:11px 22px;border-radius:24px;opacity:0;transition:all .28s;pointer-events:none;white-space:nowrap;z-index:100;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ADMIN FAB */
+.afab{position:absolute;bottom:calc(76px + var(--sab));right:16px;width:50px;height:50px;border-radius:50%;background:var(--B);border:none;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 20px rgba(27,85,232,.5);z-index:50;}
+.afab.on{display:flex;}
+
+/* ADMIN DRAWER */
+.aov{position:absolute;inset:0;background:rgba(6,8,24,.65);z-index:70;display:none;backdrop-filter:blur(4px);}
+.aov.on{display:block;}
+.adr{position:absolute;bottom:0;left:0;right:0;background:var(--W);border-radius:26px 26px 0 0;z-index:75;transform:translateY(100%);transition:transform .33s cubic-bezier(.32,.72,0,1);padding-bottom:var(--sab);max-height:92vh;display:flex;flex-direction:column;}
+.adr.on{transform:translateY(0);}
+.ahd{background:var(--K);padding:16px 20px;border-radius:26px 26px 0 0;display:flex;align-items:center;gap:11px;flex-shrink:0;}
+.aht{color:#fff;font-size:16px;font-weight:900;flex:1;}
+.ab2{background:var(--B);color:#fff;font-size:9px;font-weight:800;padding:3px 9px;border-radius:20px;}
+.ats{display:flex;background:var(--g0);border-bottom:1px solid var(--g2);flex-shrink:0;overflow-x:auto;}
+.ats::-webkit-scrollbar{display:none;}
+.at{padding:11px 13px;font-size:11px;font-weight:700;color:var(--g5);cursor:pointer;border:none;background:none;white-space:nowrap;flex-shrink:0;}
+.at.on{color:var(--B);border-bottom:2.5px solid var(--B);background:var(--W);}
+.ab3{flex:1;overflow-y:auto;padding:14px;}
+.ab3::-webkit-scrollbar{display:none;}
+.ast{font-size:11px;font-weight:900;color:var(--g7);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--g1);}
+.ast:first-child{margin-top:0;}
+.ag{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:9px;}
+.ac{background:var(--g0);border-radius:10px;padding:11px;text-align:center;border:1px solid var(--g2);}
+.acn{font-size:22px;font-weight:900;color:var(--Bd);}
+.acl{font-size:10px;color:var(--g5);margin-top:2px;}
+.ain{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--g3);font-size:13px;color:var(--K);background:var(--W);outline:none;font-family:inherit;margin-bottom:8px;}
+.ain:focus{border-color:var(--B);}
+.ab4{width:100%;padding:10px;border:none;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;margin-bottom:6px;}
+.abb{background:var(--B);color:#fff;}
+.abk{background:var(--K);color:#fff;}
+.abo{background:var(--W);color:var(--K);border:1px solid var(--g3);}
+.abr{background:var(--R);color:#fff;}
+.abg{background:var(--G);color:#fff;}
+.u-row{display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:10px;background:var(--g0);margin-bottom:7px;border:1px solid var(--g2);}
+.u-av{width:34px;height:34px;border-radius:50%;background:var(--B);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;flex-shrink:0;}
+.u-nm{font-size:12px;font-weight:700;color:var(--K);}
+.u-if{font-size:10px;color:var(--g5);margin-top:1px;}
+.item-row{display:flex;align-items:center;gap:8px;padding:10px 11px;background:var(--g0);border-radius:9px;margin-bottom:6px;border:1px solid var(--g2);}
+.item-label{font-size:12px;font-weight:700;color:var(--K);flex:1;}
+.item-sub{font-size:10px;color:var(--g5);margin-top:1px;}
+.item-del{background:none;border:none;color:var(--R);font-size:14px;cursor:pointer;padding:2px 6px;}
+.tg-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--g1);}
+.tg-l{font-size:13px;color:var(--K);font-weight:600;flex:1;}
+.tg-s{font-size:10px;color:var(--g5);margin-top:1px;}
+.tg{width:44px;height:26px;border-radius:13px;background:var(--g2);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.tg.on{background:var(--B);}
+.tgk{width:22px;height:22px;border-radius:50%;background:var(--W);position:absolute;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2);}
+.tg.on .tgk{left:20px;}
+.nta{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--g3);font-size:12px;color:var(--K);background:var(--W);outline:none;font-family:inherit;resize:none;}
+.nta:focus{border-color:var(--B);}
+.fb2{background:var(--g0);border-radius:13px;border:1px solid var(--g2);padding:15px;margin-bottom:12px;}
+.fb2t{font-size:13px;font-weight:900;color:var(--Bd);margin-bottom:13px;}
+.nb{background:var(--Bl);border-radius:12px;padding:11px 14px;margin-bottom:13px;border:1px solid #C7D7F8;display:none;}
+.nbt{font-size:11px;font-weight:700;color:var(--Bd);}
+.req-row{display:flex;align-items:center;gap:9px;padding:10px 11px;background:var(--g0);border-radius:10px;margin-bottom:7px;border:1px solid var(--g2);}
+.req-av{width:34px;height:34px;border-radius:50%;background:var(--Bm);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;flex-shrink:0;}
+.req-info{flex:1;}
+.req-nm{font-size:12px;font-weight:700;color:var(--K);}
+.req-if{font-size:10px;color:var(--g5);margin-top:1px;}
+.req-btns{display:flex;gap:5px;}
+.req-ok{padding:5px 10px;background:var(--G);border:none;border-radius:7px;font-size:10px;font-weight:700;color:#fff;cursor:pointer;}
+.req-no{padding:5px 10px;background:var(--g1);border:none;border-radius:7px;font-size:10px;font-weight:700;color:var(--g5);cursor:pointer;}
+.mem-row{display:flex;align-items:center;gap:9px;padding:9px 11px;border-bottom:1px solid var(--g1);}
+.mem-row:last-child{border-bottom:none;}
+.mem-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0;}
+.mem-nm{font-size:12px;font-weight:600;color:var(--K);flex:1;}
+.sir{display:flex;justify-content:space-between;padding:6px 0;font-size:12px;border-bottom:1px solid var(--g1);}
+.sir:last-child{border-bottom:none;}
+.sil{color:var(--g5);}
+.siv{color:var(--K);font-weight:700;}
+
+/* EVAL */
+.eb{background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:15px;margin-bottom:12px;}
+.ebt{font-size:12px;font-weight:900;color:var(--Bd);margin-bottom:12px;}
+.uz{border:1.5px dashed var(--g3);border-radius:12px;padding:20px;text-align:center;cursor:pointer;background:var(--g0);position:relative;transition:all .2s;}
+.uz:hover{background:var(--Bl);border-color:var(--B);}
+.ui{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.fpv{display:flex;align-items:center;gap:9px;background:var(--Bl);border-radius:9px;padding:9px 12px;margin-top:9px;}
+.fpvn{font-size:11px;font-weight:700;color:var(--Bd);flex:1;}
+.fpvr{background:none;border:none;color:var(--R);font-size:15px;cursor:pointer;}
+.od{display:flex;align-items:center;gap:10px;margin:11px 0;}
+.od hr{flex:1;border:none;border-top:1px solid var(--g2);}
+.od span{font-size:10px;color:var(--g4);font-weight:700;}
+.eg{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;}
+.ei{padding:10px;border-radius:9px;border:1px solid var(--g2);font-size:11px;font-weight:700;text-align:center;cursor:pointer;background:var(--W);color:var(--g5);}
+.ei.sl{background:var(--B);border-color:var(--B);color:#fff;}
+
+/* ── 이미지 업로드 UI ── */
+.img-up-box{width:80px;height:80px;border-radius:50%;background:var(--g1);border:2.5px dashed var(--g3);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;transition:border-color .2s;flex-shrink:0;}
+.img-up-box:hover{border-color:var(--B);}
+.img-up-box img{width:100%;height:100%;object-fit:cover;border-radius:inherit;}
+.logo-up-box{width:66px;height:66px;border-radius:14px;background:var(--Bl);border:2.5px dashed var(--B);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;flex-shrink:0;transition:border-color .2s;}
+.logo-up-box img{width:100%;height:100%;object-fit:cover;border-radius:12px;}
+.img-attach-btn{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--g0);border:1.5px dashed var(--g3);border-radius:10px;padding:11px;cursor:pointer;font-size:12px;font-weight:700;color:var(--g5);transition:all .2s;width:100%;}
+.img-attach-btn:hover{background:var(--Bl);border-color:var(--B);color:var(--B);}
+.up-prog{width:100%;height:3px;background:var(--g2);border-radius:2px;overflow:hidden;margin-top:6px;display:none;}
+.up-prog.on{display:block;}
+.up-prog-bar{height:100%;background:var(--B);border-radius:2px;width:0%;transition:width .3s;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="ld-spin"></div>
+  <div class="ld-txt" id="ld-txt">데이터 불러오는 중...</div>
+</div>
+
+<!-- SPLASH -->
+<div id="spl">
+  <div class="sw">KAM<em>FA</em></div>
+  <div class="st2">KOREA AMATEUR FOOTBALL ASSOCIATION</div>
+  <div class="sp-bar"><div class="sp-fill" id="spf"></div></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="tst"></div>
+
+<!-- BID MODAL -->
+<div class="mbd" id="bmod">
+  <div class="msh">
+    <div class="mhd"></div>
+    <div class="mt2" id="bt">선수 입찰</div>
+    <div class="ms2" id="bs">현재 최고 입찰보다 높아야 합니다</div>
+    <input class="bi" id="bv" type="number" placeholder="입찰 금액 (만원)"/>
+    <div class="bp" id="bps"></div>
+    <div style="background:#FFF7ED;border-radius:10px;padding:11px 13px;font-size:11px;color:#92400E;margin-bottom:15px;" id="bw"></div>
+    <button class="btn btnb" style="padding:13px" onclick="cBid()">입찰 확정</button>
+    <button class="btnghost" onclick="xBid()">취소</button>
+  </div>
+</div>
+
+<!-- CREATE TEAM MODAL -->
+<div class="mbd" id="ctmod">
+  <div class="msh">
+    <div class="mhd"></div>
+    <div class="mt2">팀 만들기</div>
+    <div class="ms2">나만의 팀을 만들고 선수를 모집하세요</div>
+    <div class="fl">팀 이름 <span class="rq">*</span></div>
+    <input class="fi" id="ct-name" type="text" placeholder="FC 불꽃"/>
+    <div class="fl">지역 <span class="rq">*</span></div>
+    <select class="fsl" id="ct-region">
+      <option value="">지역 선택</option>
+      <option>서울</option><option>인천</option><option>경기</option><option>강원</option>
+      <option>충남</option><option>충북</option><option>대전</option><option>경남</option>
+      <option>경북</option><option>대구</option><option>부산</option><option>울산</option>
+      <option>광주</option><option>전남</option><option>전북</option><option>제주</option>
+    </select>
+    <div class="fl">팀 소개 (선택)</div>
+    <textarea class="fta" id="ct-desc" rows="2" placeholder="팀을 소개해주세요"></textarea>
+    <!-- 팀 로고 -->
+    <div class="fl">팀 로고 사진</div>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
+      <label style="cursor:pointer">
+        <div class="logo-up-box" id="ct-logo-preview">
+          <div style="font-size:24px">🏆</div>
+          <div style="font-size:9px;color:var(--B);margin-top:2px">선택</div>
+        </div>
+        <input type="file" id="ct-logo-file" accept="image/*" style="display:none" onchange="onTeamLogoChange(this)"/>
+      </label>
+      <div style="flex:1;font-size:11px;color:var(--g5);line-height:1.7">팀 로고를 업로드하세요.<br>JPG, PNG, WebP · 최대 5MB</div>
+    </div>
+    <div class="up-prog" id="ct-prog" style="margin-bottom:12px"><div class="up-prog-bar" id="ct-prog-bar"></div></div>
+    <!-- 구장/유니폼 -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <div><div class="fl">활동 구장</div><input class="fi" id="ct-stadium" type="text" placeholder="잠실 보조구장" style="margin-bottom:0"/></div>
+      <div><div class="fl">유니폼</div><input class="fi" id="ct-uniform" type="text" placeholder="블루/화이트" style="margin-bottom:0"/></div>
+    </div>
+    <div class="fl">세부 활동지역</div>
+    <input class="fi" id="ct-area" type="text" placeholder="예: 송파, 강동"/>
+    <div class="fl">팀 색상</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="ct-colors">
+      <div onclick="selColor('#1B55E8',this)" style="width:32px;height:32px;border-radius:8px;background:#1B55E8;cursor:pointer;border:2.5px solid #000"></div>
+      <div onclick="selColor('#DC2626',this)" style="width:32px;height:32px;border-radius:8px;background:#DC2626;cursor:pointer;border:2.5px solid transparent"></div>
+      <div onclick="selColor('#059669',this)" style="width:32px;height:32px;border-radius:8px;background:#059669;cursor:pointer;border:2.5px solid transparent"></div>
+      <div onclick="selColor('#7C3AED',this)" style="width:32px;height:32px;border-radius:8px;background:#7C3AED;cursor:pointer;border:2.5px solid transparent"></div>
+      <div onclick="selColor('#D97706',this)" style="width:32px;height:32px;border-radius:8px;background:#D97706;cursor:pointer;border:2.5px solid transparent"></div>
+      <div onclick="selColor('#0891B2',this)" style="width:32px;height:32px;border-radius:8px;background:#0891B2;cursor:pointer;border:2.5px solid transparent"></div>
+      <div onclick="selColor('#BE185D',this)" style="width:32px;height:32px;border-radius:8px;background:#BE185D;cursor:pointer;border:2.5px solid transparent"></div>
+      <div onclick="selColor('#374151',this)" style="width:32px;height:32px;border-radius:8px;background:#374151;cursor:pointer;border:2.5px solid transparent"></div>
+    </div>
+    <button class="btn btng2" style="padding:13px" onclick="createTeam()">팀 만들기</button>
+    <button class="btnghost" onclick="document.getElementById('ctmod').classList.remove('on')">취소</button>
+  </div>
+</div>
+
+<!-- JOIN MODAL -->
+
+<!-- PROFILE EDIT MODAL -->
+<div class="mbd" id="pemod">
+  <div class="msh">
+    <div class="mhd"></div>
+    <div class="mt2">프로필 편집</div>
+    <div class="ms2">사진첩에서 사진을 선택하거나 이름/소개를 수정하세요</div>
+    <div style="text-align:center;margin-bottom:16px">
+      <label style="cursor:pointer;display:inline-block">
+        <div class="img-up-box" id="pe-photo-preview" style="margin:0 auto 6px">
+          <div style="font-size:22px">📷</div>
+          <div style="font-size:9px;color:var(--g5);margin-top:2px">사진 선택</div>
+        </div>
+        <input type="file" id="pe-photo-file" accept="image/*" style="display:none" onchange="onProfilePhotoChange(this)"/>
+      </label>
+      <div style="font-size:10px;color:var(--g5)">탭하면 사진첩이 열립니다</div>
+      <div class="up-prog" id="pe-prog"><div class="up-prog-bar" id="pe-prog-bar"></div></div>
+    </div>
+    <div class="fl">이름</div><input class="fi" id="pe-name" type="text" placeholder="이름"/>
+    <div class="fl">자기소개</div><textarea class="fta" id="pe-bio" rows="3" placeholder="선수 소개를 입력해주세요"></textarea>
+    <button class="btn btnb" style="padding:13px" onclick="saveProfileEdit()">저장하기</button>
+    <button class="btnghost" onclick="document.getElementById('pemod').classList.remove('on')">취소</button>
+  </div>
+</div>
+
+<!-- POST MODAL -->
+<div class="mbd" id="pmod">
+  <div class="msh">
+    <div class="mhd"></div>
+    <div class="mt2" id="pmod-title">게시글 작성</div>
+    <div class="ms2" id="pmod-sub">실명 기반 커뮤니티입니다</div>
+    <div class="fl">제목</div><input class="fi" id="post-title" type="text" placeholder="제목을 입력해주세요"/>
+    <div class="fl">내용</div><textarea class="fta" id="post-body" rows="3" placeholder="내용을 입력해주세요"></textarea>
+    <!-- 사진 첨부 -->
+    <div class="fl">사진 첨부 (선택)</div>
+    <label class="img-attach-btn" style="margin-bottom:8px">
+      📷 사진첩에서 선택
+      <input type="file" id="post-img-file" accept="image/*" style="display:none" onchange="onPostImageChange(this)"/>
+    </label>
+    <div id="post-img-wrap" style="display:none;margin-bottom:10px">
+      <img id="post-img-preview" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:block"/>
+      <button onclick="clearPostImg()" style="margin-top:5px;background:none;border:none;font-size:11px;color:var(--R);cursor:pointer;font-weight:700">✕ 사진 제거</button>
+    </div>
+    <div class="up-prog" id="post-prog" style="margin-bottom:10px"><div class="up-prog-bar" id="post-prog-bar"></div></div>
+    <!-- 영상/링크 -->
+    <div id="post-video-wrap" style="display:none">
+      <div class="fl">영상 링크</div>
+      <input class="fi" id="post-video-url" type="url" placeholder="YouTube, 인스타 등 공개 영상 링크"/>
+    </div>
+    <div class="fl">링크 첨부 (선택)</div>
+    <input class="fi" id="post-link-url" type="url" placeholder="https://... (외부 링크가 있으면 입력)"/>
+    <button class="btn btnb" style="padding:13px" onclick="submitCommunityPost()">등록하기</button>
+    <button class="btnghost" onclick="document.getElementById('pmod').classList.remove('on')">취소</button>
+  </div>
+</div>
+
+<!-- MARKET REQUEST MODAL -->
+<div class="mbd" id="mrmod">
+  <div class="msh">
+    <div class="mhd"></div>
+    <div class="mt2">이적시장 등록 신청</div>
+    <div class="ms2">운영자 승인 후 일주일 마감 경매로 등록됩니다</div>
+    <div class="fl">선수 메모</div>
+    <textarea class="fta" id="mr-note" rows="3" placeholder="최근 폼, 원하는 팀, 포지션 설명 등"></textarea>
+    <div class="fl">영상 링크 (선택)</div>
+    <input class="fi" id="mr-video" type="url" placeholder="https://youtube.com/..."/>
+    <button class="btn btnb" style="padding:13px" onclick="submitMarketRequest()">신청하기</button>
+    <button class="btnghost" onclick="document.getElementById('mrmod').classList.remove('on')">취소</button>
+  </div>
+</div>
+<div class="mbd" id="tjmod">
+  <div class="msh">
+    <div class="mhd"></div>
+    <div class="mt2" id="tj-title">팀 가입 신청</div>
+    <div class="ms2" id="tj-sub">감독의 승인 후 팀에 합류됩니다</div>
+    <textarea class="fta" id="tj-msg" rows="3" placeholder="감독에게 한 마디 (선택): 포지션, 경력 등"></textarea>
+    <button class="btn btnb" style="padding:13px" onclick="submitJoin()">가입 신청하기</button>
+    <button class="btnghost" onclick="document.getElementById('tjmod').classList.remove('on')">취소</button>
+  </div>
+</div>
+
+<!-- ADMIN FAB + DRAWER -->
+<button class="afab" id="afab" onclick="oA()">⚙️</button>
+<div class="aov" id="aov" onclick="cA()"></div>
+<div class="adr" id="adr">
+  <div class="ahd">
+    <div><div style="display:flex;align-items:center;gap:9px"><div class="aht">KAMFA 관리자</div><div class="ab2">ADMIN</div></div><div style="color:rgba(255,255,255,.35);font-size:10px;margin-top:3px" id="aem"></div></div>
+    <button onclick="cA()" style="background:rgba(255,255,255,.1);border:none;color:#fff;border-radius:9px;padding:7px 13px;font-size:11px;font-weight:700;cursor:pointer">닫기</button>
+  </div>
+  <div class="ats">
+    <button class="at on" onclick="stab('d')">대시보드</button>
+    <button class="at" onclick="stab('u')">회원</button>
+    <button class="at" onclick="stab('tm')">팀</button>
+    <button class="at" onclick="stab('mc')">경기</button>
+    <button class="at" onclick="stab('tr')">이적</button>
+    <button class="at" onclick="stab('ev')">평가</button>
+    <button class="at" onclick="stab('cfg')">설정</button>
+  </div>
+  <div class="ab3" id="ab3"></div>
+</div>
+
+<!-- ══ LOGIN ══ -->
+<div class="sc on" id="s-login">
+  <div class="sbw"><div class="si"><span id="t-login">00:00</span><span>●●●</span></div></div>
+  <div class="scr">
+    <div style="min-height:85vh;display:flex;flex-direction:column;justify-content:center;padding:36px 28px 28px;background:var(--W)">
+      <div style="text-align:center;margin-bottom:36px">
+        <div style="font-size:44px;font-weight:900;color:var(--K);letter-spacing:5px">KAM<span style="color:var(--B)">FA</span></div>
+        <div style="font-size:11px;color:var(--g4);margin-top:6px">아마추어 축구의 새로운 리그</div>
+      </div>
+      <div class="fl">이메일</div>
+      <input class="fi" id="lem" type="email" placeholder="email@example.com" autocomplete="email"/>
+      <div class="fl">비밀번호</div>
+      <input class="fi" id="lpw" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doL()"/>
+      <div style="font-size:11px;color:var(--R);text-align:center;margin-bottom:12px;display:none" id="lerr">이메일 또는 비밀번호를 확인해주세요</div>
+      <button class="btn btnd" onclick="doL()">로그인</button>
+      <div class="dv"><hr/><span>소셜 로그인</span><hr/></div>
+      <button class="gbtn" onclick="gL()">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41 35.2 44 30 44 24c0-1.3-.1-2.7-.4-4z"/></svg>
+        Google로 계속하기
+      </button>
+      <div class="sw2" onclick="go('register')">계정이 없으신가요? <b>회원가입</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REGISTER ══ -->
+<div class="sc" id="s-register">
+  <div class="sbw"><div class="si"><span id="t-register">00:00</span><span>●●●</span></div></div>
+  <div class="hd hdw"><button class="bk bkb" onclick="go('login')">←</button><div class="ht htb">회원가입</div></div>
+  <div class="scr">
+    <div style="padding:16px;background:var(--W)">
+      <div class="fb2">
+        <div class="fb2t">👤 계정 정보</div>
+        <div class="fl">이름 <span class="rq">*</span></div><input class="fi" id="rn" type="text" placeholder="홍길동"/>
+        <div class="fl">이메일 <span class="rq">*</span></div><input class="fi" id="re" type="email" placeholder="email@example.com"/>
+        <div class="fl">전화번호 <span class="rq">*</span></div><input class="fi" id="rphone" type="tel" placeholder="01012345678"/>
+        <div class="fl">비밀번호 <span class="rq">*</span></div><input class="fi" id="rpw" type="password" placeholder="8자 이상"/>
+        <div class="fl">비밀번호 확인</div><input class="fi" id="rpw2" type="password" placeholder="재입력" style="margin-bottom:0"/>
+      </div>
+      <div class="fb2">
+        <div class="fb2t">⚽ 선수 정보</div>
+        <div class="fl">지역 <span class="rq">*</span></div>
+        <select class="fsl" id="r-region">
+          <option value="">지역 선택</option>
+          <option>서울</option><option>인천</option><option>경기</option><option>강원</option>
+          <option>충남</option><option>충북</option><option>대전</option><option>경남</option>
+          <option>경북</option><option>대구</option><option>부산</option><option>울산</option>
+          <option>광주</option><option>전남</option><option>전북</option><option>제주</option>
+        </select>
+        <div class="fl">포지션</div>
+        <div class="pgr" id="rpos">
+          <div class="po" data-v="FW" onclick="rsp(this)">FW<br><span style="font-size:9px;font-weight:400">공격수</span></div>
+          <div class="po" data-v="MF" onclick="rsp(this)">MF<br><span style="font-size:9px;font-weight:400">미드필더</span></div>
+          <div class="po" data-v="DF" onclick="rsp(this)">DF<br><span style="font-size:9px;font-weight:400">수비수</span></div>
+          <div class="po" data-v="GK" onclick="rsp(this)">GK<br><span style="font-size:9px;font-weight:400">골키퍼</span></div>
+        </div>
+        <div class="fl">주발</div>
+        <div class="fgr" id="rfot">
+          <div class="fo" data-v="오른발" onclick="rsf(this)">오른발</div>
+          <div class="fo" data-v="왼발" onclick="rsf(this)">왼발</div>
+          <div class="fo" data-v="양발" onclick="rsf(this)">양발</div>
+        </div>
+        <div class="fl">신체 (선택)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input class="fi" id="rht" type="number" placeholder="키 (cm)" style="margin-bottom:0"/>
+          <input class="fi" id="rwt" type="number" placeholder="몸무게 (kg)" style="margin-bottom:0"/>
+        </div>
+      </div>
+      <div class="fb2">
+        <div class="fb2t">📋 약관 동의</div>
+        <div style="font-size:11px;color:var(--g5);line-height:1.6;margin-bottom:10px">전화번호 1개당 1계정만 가입됩니다.</div>
+        <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer">
+          <input type="checkbox" id="rterms" style="margin-top:2px;width:15px;height:15px;accent-color:var(--B)"/>
+          <span style="font-size:12px;color:var(--g7);line-height:1.5">[필수] <b style="color:var(--B)">이용약관</b> 및 <b style="color:var(--B)">개인정보처리방침</b>에 동의합니다</span>
+        </label>
+      </div>
+      <button class="btn btnb" onclick="doReg()">KAMFA 시작하기</button>
+      <div style="height:32px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HOME ══ -->
+<div class="sc" id="s-home">
+  <div class="sbk"><div class="si"><span id="t-home">00:00</span><span>●●●</span></div></div>
+  <div class="hd hdk">
+    <div><div class="logo">KAM<em>FA</em></div><div class="logos">Korea Amateur Football Association</div></div>
+    <button class="ib" id="notif-btn" onclick="showT('알림이 없습니다')">🔔</button>
+  </div>
+  <div class="scr">
+    <div class="pd">
+      <div class="nb" id="nb"><div class="nbt" id="nbt"></div></div>
+      <div class="hero">
+        <div class="hg1"></div><div class="hg2"></div>
+        <div class="hlive"><div class="ld2"></div><span class="hlive-t" id="hbdg">KAMFA</span></div>
+        <div class="hh" id="htit">아마추어 축구의<br>새로운 리그</div>
+        <div class="hs2" id="hsub">지금 바로 시작하세요</div>
+        <button class="hcta" onclick="go('community')">커뮤니티 →</button>
+      </div>
+      <div class="tm" onclick="go('transfer')">
+        <div class="tml"><div class="tmi">⚡</div><div><div class="tmt">이적 시장</div><div class="tms" id="market-status">이적 시장 상태 확인</div></div></div>
+        <div class="tmv" id="cd">--:--:--</div>
+      </div>
+      <div class="sts">
+        <div class="stc"><div class="stn" id="stp">0</div><div class="stl">등록 선수</div></div>
+        <div class="stc"><div class="stn" id="stt">0</div><div class="stl">등록 팀</div></div>
+        <div class="stc"><div class="stn" id="stm">0</div><div class="stl">진행 경기</div></div>
+      </div>
+      <div class="sec"><div class="sct">최근 경기</div><button class="scm" onclick="go('tournament')">전체 ›</button></div>
+      <div id="hm"></div>
+      <div class="sec" style="margin-top:6px"><div class="sct">이적 시장 HOT</div><button class="scm" onclick="go('transfer')">전체 ›</button></div>
+      <div class="hs2"><div class="hsr" id="htc"></div></div>
+      <div class="sec" style="margin-top:6px"><div class="sct">광고 배너</div></div>
+      <div id="home-ad-slot"></div>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+  <div class="bn">
+    <div class="ni on" onclick="go('home')"><div class="ni-i">🏠</div><div class="ni-l">홈</div><div class="ni-d"></div></div>
+    <div class="ni" onclick="go('tournament')"><div class="ni-i">🏆</div><div class="ni-l">대회</div></div>
+    <div class="ni" onclick="go('transfer')"><div class="ni-i">🔄</div><div class="ni-l">이적</div></div>
+    <div class="ni" onclick="go('community')"><div class="ni-i">🌍</div><div class="ni-l">커뮤니티</div></div>
+    <div class="ni" onclick="go('profile')"><div class="ni-wrap"><div class="ni-i">👤</div><div class="ni-badge" id="notif-badge" style="display:none">0</div></div><div class="ni-l">MY</div></div>
+  </div>
+</div>
+
+<!-- ══ TOURNAMENT ══ -->
+<div class="sc" id="s-tournament">
+  <div class="sbb"><div class="si"><span id="t-tournament">00:00</span><span>●●●</span></div></div>
+  <div class="hd hdb"><button class="bk bkw" onclick="go('home')">←</button><div class="ht htw">대회 대진표</div></div>
+  <div class="scr"><div class="pd"><div id="tour-content"></div><div style="height:16px"></div></div></div>
+  <div class="bn">
+    <div class="ni" onclick="go('home')"><div class="ni-i">🏠</div><div class="ni-l">홈</div></div>
+    <div class="ni on" onclick="go('tournament')"><div class="ni-i">🏆</div><div class="ni-l">대회</div><div class="ni-d"></div></div>
+    <div class="ni" onclick="go('transfer')"><div class="ni-i">🔄</div><div class="ni-l">이적</div></div>
+    <div class="ni" onclick="go('community')"><div class="ni-i">🌍</div><div class="ni-l">커뮤니티</div></div>
+    <div class="ni" onclick="go('profile')"><div class="ni-i">👤</div><div class="ni-l">MY</div></div>
+  </div>
+</div>
+
+<!-- ══ TRANSFER ══ -->
+<div class="sc" id="s-transfer">
+  <div class="sbk"><div class="si"><span id="t-transfer">00:00</span><span>●●●</span></div></div>
+  <div class="hd hdk"><button class="bk bkw" onclick="go('home')">←</button><div class="ht htw">이적 시장</div></div>
+  <div id="market-bar" style="background:var(--R);padding:9px 18px;display:none;justify-content:space-between;align-items:center;flex-shrink:0">
+    <div style="color:#fff;font-size:12px;font-weight:800">⚡ 이적 시장 마감까지</div>
+    <div style="color:#fff;font-size:16px;font-weight:900;font-variant-numeric:tabular-nums" id="cd2">--:--:--</div>
+  </div>
+  <div class="scr"><div class="pd"><div id="tlist"></div><div style="height:16px"></div></div></div>
+  <div class="bn">
+    <div class="ni" onclick="go('home')"><div class="ni-i">🏠</div><div class="ni-l">홈</div></div>
+    <div class="ni" onclick="go('tournament')"><div class="ni-i">🏆</div><div class="ni-l">대회</div></div>
+    <div class="ni on" onclick="go('transfer')"><div class="ni-i">🔄</div><div class="ni-l">이적</div><div class="ni-d"></div></div>
+    <div class="ni" onclick="go('community')"><div class="ni-i">🌍</div><div class="ni-l">커뮤니티</div></div>
+    <div class="ni" onclick="go('profile')"><div class="ni-i">👤</div><div class="ni-l">MY</div></div>
+  </div>
+</div>
+
+<!-- ══ COMMUNITY ══ -->
+<div class="sc" id="s-community">
+  <div class="sbg"><div class="si"><span id="t-community">00:00</span><span>●●●</span></div></div>
+  <div class="hd hdg">
+    <div class="ht htw">커뮤니티</div>
+    <button class="ib" onclick="openCommunityComposer()">➕</button>
+  </div>
+  <div style="display:flex;background:#fff;border-bottom:1px solid var(--g2);flex-shrink:0">
+    <button class="at on" id="comm-tab-player" onclick="switchCommTab('player')" style="flex:1;text-align:center">선수</button>
+    <button class="at" id="comm-tab-team" onclick="switchCommTab('team')" style="flex:1;text-align:center">팀</button>
+    <button class="at" id="comm-tab-free" onclick="switchCommTab('free')" style="flex:1;text-align:center">자유게시판</button>
+    <button class="at" id="comm-tab-video" onclick="switchCommTab('video')" style="flex:1;text-align:center">영상</button>
+  </div>
+  <!-- PLAYER -->
+  <div id="comm-player" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+    <div style="padding:12px 14px 0;background:var(--W);flex-shrink:0">
+      <div class="ftabs" id="region-tabs">
+        <div class="ftab on" data-r="전체" onclick="selRegion(this)">전체</div>
+        <div class="ftab" data-r="서울" onclick="selRegion(this)">서울</div>
+        <div class="ftab" data-r="인천" onclick="selRegion(this)">인천</div>
+        <div class="ftab" data-r="경기" onclick="selRegion(this)">경기</div>
+        <div class="ftab" data-r="강원" onclick="selRegion(this)">강원</div>
+        <div class="ftab" data-r="충남" onclick="selRegion(this)">충남</div>
+        <div class="ftab" data-r="충북" onclick="selRegion(this)">충북</div>
+        <div class="ftab" data-r="대전" onclick="selRegion(this)">대전</div>
+        <div class="ftab" data-r="경남" onclick="selRegion(this)">경남</div>
+        <div class="ftab" data-r="경북" onclick="selRegion(this)">경북</div>
+        <div class="ftab" data-r="대구" onclick="selRegion(this)">대구</div>
+        <div class="ftab" data-r="부산" onclick="selRegion(this)">부산</div>
+        <div class="ftab" data-r="울산" onclick="selRegion(this)">울산</div>
+        <div class="ftab" data-r="광주" onclick="selRegion(this)">광주</div>
+        <div class="ftab" data-r="전남" onclick="selRegion(this)">전남</div>
+        <div class="ftab" data-r="전북" onclick="selRegion(this)">전북</div>
+        <div class="ftab" data-r="제주" onclick="selRegion(this)">제주</div>
+      </div>
+      <div style="display:flex;gap:7px;margin-bottom:12px">
+        <div class="ftab on" id="cp-all" onclick="selPos2(this,'all')" style="padding:5px 12px;font-size:10px">전체</div>
+        <div class="ftab" id="cp-fw" onclick="selPos2(this,'FW')" style="padding:5px 12px;font-size:10px">FW</div>
+        <div class="ftab" id="cp-mf" onclick="selPos2(this,'MF')" style="padding:5px 12px;font-size:10px">MF</div>
+        <div class="ftab" id="cp-df" onclick="selPos2(this,'DF')" style="padding:5px 12px;font-size:10px">DF</div>
+        <div class="ftab" id="cp-gk" onclick="selPos2(this,'GK')" style="padding:5px 12px;font-size:10px">GK</div>
+      </div>
+    </div>
+    <div class="scr" style="background:var(--g0)">
+      <div style="padding:14px"><div id="community-players"></div><div style="height:16px"></div></div>
+    </div>
+  </div>
+  <!-- TEAM -->
+  <div id="comm-team" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div style="padding:12px 14px 0;background:var(--W);flex-shrink:0">
+      <div class="ftabs" id="team-region-tabs">
+        <div class="ftab on" data-r="전체" onclick="selTeamRegion(this)">전체</div>
+        <div class="ftab" data-r="서울" onclick="selTeamRegion(this)">서울</div>
+        <div class="ftab" data-r="인천" onclick="selTeamRegion(this)">인천</div>
+        <div class="ftab" data-r="경기" onclick="selTeamRegion(this)">경기</div>
+        <div class="ftab" data-r="강원" onclick="selTeamRegion(this)">강원</div>
+        <div class="ftab" data-r="충남" onclick="selTeamRegion(this)">충남</div>
+        <div class="ftab" data-r="대전" onclick="selTeamRegion(this)">대전</div>
+        <div class="ftab" data-r="경남" onclick="selTeamRegion(this)">경남</div>
+        <div class="ftab" data-r="경북" onclick="selTeamRegion(this)">경북</div>
+        <div class="ftab" data-r="대구" onclick="selTeamRegion(this)">대구</div>
+        <div class="ftab" data-r="부산" onclick="selTeamRegion(this)">부산</div>
+      </div>
+    </div>
+    <div class="scr" style="background:var(--g0)">
+      <div style="padding:14px">
+        <div style="background:var(--Bl);border-radius:12px;padding:12px 14px;margin-bottom:14px;border:1px solid #C7D7F8;display:flex;align-items:center;gap:10px">
+          <div style="font-size:20px">➕</div>
+          <div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--Bd)">나만의 팀을 만들어보세요</div><div style="font-size:10px;color:var(--B);margin-top:1px">감독이 되어 팀원을 모집하세요</div></div>
+          <button onclick="document.getElementById('ctmod').classList.add('on')" style="background:var(--B);border:none;border-radius:9px;padding:7px 14px;font-size:11px;font-weight:800;color:#fff;cursor:pointer">만들기</button>
+        </div>
+        <div id="community-teams"></div>
+        <div style="height:16px"></div>
+      </div>
+    </div>
+  </div>
+  <!-- FREE BOARD -->
+  <div id="comm-free" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div class="scr" style="background:var(--g0)">
+      <div style="padding:14px">
+        <div style="background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:14px;margin-bottom:12px">
+          <div style="font-size:13px;font-weight:900;color:var(--K)">자유게시판</div>
+          <div style="font-size:11px;color:var(--g5);line-height:1.6;margin-top:4px">익명 없이 실명으로 소통하고 댓글을 남길 수 있습니다.</div>
+        </div>
+        <div id="community-free-posts"></div>
+        <div style="height:16px"></div>
+      </div>
+    </div>
+  </div>
+  <!-- VIDEO -->
+  <div id="comm-video" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div class="scr" style="background:var(--g0)">
+      <div style="padding:14px">
+        <div style="background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:14px;margin-bottom:12px">
+          <div style="font-size:13px;font-weight:900;color:var(--K)">영상 커뮤니티</div>
+          <div style="font-size:11px;color:var(--g5);line-height:1.6;margin-top:4px">영상 링크를 올리고 좋아요, 댓글, 공유로 소통하세요.</div>
+        </div>
+        <div id="community-video-posts"></div>
+        <div style="height:16px"></div>
+      </div>
+    </div>
+  </div>
+  <div class="bn">
+    <div class="ni" onclick="go('home')"><div class="ni-i">🏠</div><div class="ni-l">홈</div></div>
+    <div class="ni" onclick="go('tournament')"><div class="ni-i">🏆</div><div class="ni-l">대회</div></div>
+    <div class="ni" onclick="go('transfer')"><div class="ni-i">🔄</div><div class="ni-l">이적</div></div>
+    <div class="ni on" onclick="go('community')"><div class="ni-i">🌍</div><div class="ni-l">커뮤니티</div><div class="ni-d"></div></div>
+    <div class="ni" onclick="go('profile')"><div class="ni-i">👤</div><div class="ni-l">MY</div></div>
+  </div>
+</div>
+
+<!-- ══ PROFILE ══ -->
+<div class="sc" id="s-profile">
+  <div class="sbk"><div class="si"><span id="t-profile">00:00</span><span>●●●</span></div></div>
+  <div class="pt">
+    <div class="pav2" id="pav">?</div>
+    <div class="pnm" id="pnm">-</div>
+    <div class="ptm" id="ptm">-</div>
+    <div class="pbd" id="pbd"></div>
+    <div style="font-size:11px;color:rgba(255,255,255,.72);line-height:1.6;text-align:center;margin-top:10px;max-width:290px;position:relative" id="pintro">자기소개를 추가해보세요.</div>
+  </div>
+  <div class="pst">
+    <div class="ps"><div class="psn" id="pg">-</div><div class="psl">득점</div></div>
+    <div class="ps"><div class="psn" id="pa">-</div><div class="psl">어시스트</div></div>
+    <div class="ps"><div class="psn" id="pm">-</div><div class="psl">경기</div></div>
+  </div>
+  <div class="scr" style="background:var(--g0)">
+    <div class="cash-card" style="margin:12px 14px 0;background:linear-gradient(135deg,#0F172A,#1E3A8A);border-radius:16px;padding:16px;border:1px solid rgba(255,255,255,.06);color:#fff">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div><div style="font-size:11px;color:rgba(255,255,255,.55)">입찰 가능 캐시</div><div style="font-size:24px;font-weight:900;letter-spacing:.3px" id="cash-balance">₩0</div></div>
+        <div style="font-size:11px;color:rgba(255,255,255,.62);text-align:right">감독만 입찰 가능<br/>충전 후 사용</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button style="flex:1;padding:9px 10px;border-radius:10px;border:none;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;background:#fff;color:var(--K)" onclick="chargeCash()">캐시 충전</button>
+        <button style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;background:rgba(255,255,255,.08);color:#fff" onclick="document.getElementById('mrmod').classList.add('on')">이적 신청</button>
+      </div>
+    </div>
+    <div id="my-team-section" style="margin:12px 14px 0"></div>
+    <div id="my-invite-section" style="margin:10px 14px 0;display:none">
+      <div style="font-size:13px;font-weight:900;color:var(--K);margin-bottom:8px">📨 팀 가입 권유</div>
+      <div id="invite-list"></div>
+    </div>
+    <div id="my-join-req" style="margin:10px 14px 0;display:none">
+      <div style="font-size:13px;font-weight:900;color:var(--K);margin-bottom:8px">📩 가입 승인 요청 <span id="req-cnt" style="background:var(--R);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px;margin-left:4px">0</span></div>
+      <div id="join-req-list"></div>
+    </div>
+    <div class="mg">
+      <div class="mi2" onclick="go('eval')"><div class="mico" style="background:var(--Bl)">⭐</div><div class="mil">실력 평가 신청</div><div class="mib">NEW</div><div class="mia">›</div></div>
+      <div class="mi2" onclick="openProfileEdit()"><div class="mico" style="background:var(--Bl)">✏️</div><div class="mil">프로필 편집</div><div class="mia">›</div></div>
+      <div class="mi2" onclick="showT('준비 중')"><div class="mico" style="background:var(--g1)">📊</div><div class="mil">시즌 통계</div><div class="mia">›</div></div>
+    </div>
+    <div class="mg">
+      <div class="mi2" onclick="showT('준비 중')"><div class="mico" style="background:#FEF3C7">🛍️</div><div class="mil">유니폼 & 굿즈 샵</div><div class="mia">›</div></div>
+      <div class="mi2" onclick="doLo()"><div class="mico" style="background:#FEE2E2">🚪</div><div class="mil" style="color:var(--R)">로그아웃</div><div class="mia">›</div></div>
+    </div>
+    <div style="text-align:center;padding:14px;font-size:10px;color:var(--g3)">KAMFA v3.0 · Supabase 실시간 연동</div>
+    <div style="height:16px"></div>
+  </div>
+  <div class="bn">
+    <div class="ni" onclick="go('home')"><div class="ni-i">🏠</div><div class="ni-l">홈</div></div>
+    <div class="ni" onclick="go('tournament')"><div class="ni-i">🏆</div><div class="ni-l">대회</div></div>
+    <div class="ni" onclick="go('transfer')"><div class="ni-i">🔄</div><div class="ni-l">이적</div></div>
+    <div class="ni" onclick="go('community')"><div class="ni-i">🌍</div><div class="ni-l">커뮤니티</div></div>
+    <div class="ni on" onclick="go('profile')"><div class="ni-i">👤</div><div class="ni-l">MY</div><div class="ni-d"></div></div>
+  </div>
+</div>
+
+<!-- ══ EVAL ══ -->
+<div class="sc" id="s-eval">
+  <div class="sbb"><div class="si"><span id="t-eval">00:00</span><span>●●●</span></div></div>
+  <div class="hd hdb"><button class="bk bkw" onclick="go('profile')">←</button><div class="ht htw">실력 평가 신청</div></div>
+  <div class="scr" id="ef">
+    <div class="pdw">
+      <div style="background:var(--K);border-radius:18px;padding:20px;margin-bottom:16px;overflow:hidden;position:relative">
+        <div style="position:absolute;right:-20px;top:-20px;width:80px;height:80px;border-radius:50%;background:rgba(27,85,232,.3)"></div>
+        <div style="display:inline-flex;align-items:center;gap:6px;background:var(--B);border-radius:20px;padding:5px 12px;margin-bottom:9px"><span style="font-size:10px;font-weight:800;color:#fff">✅ KAMFA 공식</span></div>
+        <div style="color:#fff;font-size:18px;font-weight:900;margin-bottom:5px;line-height:1.3">내 실력을<br>평가받아 보세요</div>
+        <div style="color:rgba(255,255,255,.45);font-size:11px;line-height:1.7">영상 제출 → 운영진 직접 확인 → 피드백<br>3~5일 이내 연락.</div>
+      </div>
+      <div class="eb">
+        <div class="ebt">👤 기본 정보</div>
+        <div class="fl">이름 <span class="rq">*</span></div><input class="fi" id="en" type="text" placeholder="홍길동"/>
+        <div class="fl">연락처 <span class="rq">*</span></div><input class="fi" id="ec" type="text" placeholder="이메일 또는 전화번호"/>
+        <div class="fl">포지션</div>
+        <div class="pgr" id="epos" style="margin-bottom:12px">
+          <div class="po" data-v="FW" onclick="esp(this)">FW<br><span style="font-size:9px;font-weight:400">공격수</span></div>
+          <div class="po" data-v="MF" onclick="esp(this)">MF<br><span style="font-size:9px;font-weight:400">미드필더</span></div>
+          <div class="po" data-v="DF" onclick="esp(this)">DF<br><span style="font-size:9px;font-weight:400">수비수</span></div>
+          <div class="po" data-v="GK" onclick="esp(this)">GK<br><span style="font-size:9px;font-weight:400">골키퍼</span></div>
+        </div>
+        <div class="fl">레벨</div>
+        <select class="fsl" id="elvl"><option value="">선택</option><option>입문</option><option>초급 (1~2년)</option><option>중급 (3~5년)</option><option>고급 (5년+)</option><option>선수 출신</option></select>
+      </div>
+      <div class="eb">
+        <div class="ebt">🎬 영상 첨부</div>
+        <div class="uz" id="uz"><input class="ui" type="file" accept="video/*" onchange="hfl(this)" id="efl"/><div style="font-size:26px;margin-bottom:5px">📁</div><div style="font-size:12px;font-weight:700;color:var(--B)">영상 파일 선택</div><div style="font-size:10px;color:var(--g5);margin-top:3px">MP4, MOV · 최대 500MB</div></div>
+        <div id="fprev"></div>
+        <div class="od"><hr/><span>또는 링크 입력</span><hr/></div>
+        <div class="fl">영상 링크</div>
+        <input class="fi" id="elnk" type="url" placeholder="https://youtube.com/..."/>
+      </div>
+      <div class="eb">
+        <div class="ebt">📝 평가 항목</div>
+        <div class="eg" id="eit">
+          <div class="ei" data-v="드리블" onclick="tit(this)">⚡ 드리블</div>
+          <div class="ei" data-v="패스" onclick="tit(this)">🎯 패스</div>
+          <div class="ei" data-v="슈팅" onclick="tit(this)">🥅 슈팅</div>
+          <div class="ei" data-v="수비" onclick="tit(this)">🛡️ 수비</div>
+          <div class="ei" data-v="체력" onclick="tit(this)">💨 체력</div>
+          <div class="ei" data-v="전술" onclick="tit(this)">🧠 전술</div>
+        </div>
+        <div class="fl" style="margin-top:12px">기타</div>
+        <textarea class="fta" id="emmo" rows="2" placeholder="추가 내용"></textarea>
+      </div>
+      <button class="btn btnb" id="ebtn" onclick="subE()">실력 평가 신청하기</button>
+      <div style="font-size:10px;color:var(--g4);text-align:center;line-height:1.8;margin-top:10px">제출 즉시 <b style="color:var(--Bd)">jostandone@naver.com</b>으로 자동 발송</div>
+      <div style="height:32px"></div>
+    </div>
+  </div>
+  <div class="scr" id="eok" style="display:none">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 28px;text-align:center;min-height:65vh">
+      <div style="width:80px;height:80px;border-radius:50%;background:var(--Bl);display:flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:18px">✅</div>
+      <div style="font-size:22px;font-weight:900;color:var(--K);margin-bottom:7px">신청 완료!</div>
+      <div style="font-size:13px;color:var(--g5);line-height:1.75;margin-bottom:24px">3~5일 이내 연락드릴게요.</div>
+      <div style="background:var(--g0);border-radius:13px;padding:15px;width:100%;border:1px solid var(--g2);margin-bottom:24px" id="eokinfo"></div>
+      <button class="btn btnd" onclick="resetE()">처음으로</button>
+    </div>
+  </div>
+  <div class="bn">
+    <div class="ni" onclick="go('home')"><div class="ni-i">🏠</div><div class="ni-l">홈</div></div>
+    <div class="ni" onclick="go('tournament')"><div class="ni-i">🏆</div><div class="ni-l">대회</div></div>
+    <div class="ni" onclick="go('transfer')"><div class="ni-i">🔄</div><div class="ni-l">이적</div></div>
+    <div class="ni" onclick="go('community')"><div class="ni-i">🌍</div><div class="ni-l">커뮤니티</div></div>
+    <div class="ni on" onclick="go('profile')"><div class="ni-i">👤</div><div class="ni-l">MY</div><div class="ni-d"></div></div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+/* ════════════════════════════════════════════════════════
+   KAMFA v3.0 — Supabase 실시간 연동
+   모든 데이터가 인터넷 서버에 저장됩니다
+   ════════════════════════════════════════════════════════ */
+
+// ══ 🔑 Supabase 연결 설정 ══
+const SUPABASE_URL = 'https://sbodtghlhqvwopmguhfn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_zVaXy6wxwKqrcv2FI4xmWQ_IxAiaW1e';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ══ 상태 변수 ══
+let CU = null; // 현재 로그인한 사용자
+let rPos = '', rFoot = '', ePos = '', eItems = new Set(), eFile = null;
+let bTgt = null, tjTgt = null, ctColor = '#1B55E8';
+let regionFilter = '전체', posFilter = 'all', teamRegionFilter = '전체', commTab = 'player';
+let aTab = 'd';
+let allUsers = [], allTeams = [], allMatches = [], allMarket = [], allJoinReqs = [];
+let cfgData = {};
+let timerIv = null;
+
+// ══ 로딩 화면 ══
+function showLoading(txt = '데이터 불러오는 중...') {
+  document.getElementById('loading').classList.add('on');
+  document.getElementById('ld-txt').textContent = txt;
+}
+function hideLoading() {
+  document.getElementById('loading').classList.remove('on');
+}
+
+// ══ SPLASH ══
+(function() {
+  const p = document.getElementById('spf');
+  let w = 0;
+  const iv = setInterval(() => {
+    w += Math.random() * 15 + 10;
+    if (w >= 100) { w = 100; clearInterval(iv); setTimeout(() => document.getElementById('spl').classList.add('out'), 300); }
+    p.style.width = w + '%';
+  }, 100);
+})();
+
+// ══ 실제 시간 ══
+function updateTime() {
+  const n = new Date();
+  const t = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+  document.querySelectorAll('[id^="t-"]').forEach(el => el.textContent = t);
+}
+updateTime();
+setInterval(updateTime, 10000);
+
+// ══ 토스트 알림 ══
+function showT(m) {
+  const t = document.getElementById('tst');
+  t.textContent = m;
+  t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 2500);
+}
+
+// ══ 화면 전환 ══
+function go(s) {
+  document.querySelectorAll('.sc').forEach(x => x.classList.remove('on'));
+  document.getElementById('s-' + s).classList.add('on');
+  if (s === 'home') rHome();
+  if (s === 'tournament') rTour();
+  if (s === 'transfer') rTrans();
+  if (s === 'community') { rCommunityPlayers(); rCommunityTeams(); rCommunityFeed('free'); rCommunityFeed('video'); }
+  if (s === 'profile') { upProfile(); rMyTeam(); rJoinReqs(); rInvites(); }
+}
+
+// ══ 데이터 전체 로드 ══
+async function loadAllData() {
+  try {
+    const safe = async (q) => { try { const r = await q; return r.data || []; } catch(e) { return []; } };
+    const [u1,u2,u3,u4,u5,u6,u7,u8,u9,u10] = await Promise.all([
+      sb.from('users').select('*').order('created_at'),
+      sb.from('teams').select('*').order('created_at'),
+      sb.from('matches').select('*').order('created_at'),
+      sb.from('market_players').select('*').order('created_at'),
+      sb.from('join_requests').select('*').order('created_at'),
+      sb.from('app_config').select('*'),
+      sb.from('community_posts').select('*').order('created_at'),
+      sb.from('community_comments').select('*').order('created_at'),
+      sb.from('team_invites').select('*').order('created_at'),
+      sb.from('market_requests').select('*').order('created_at'),
+    ]);
+    allUsers = u1.data || [];
+    allTeams = u2.data || [];
+    allMatches = u3.data || [];
+    allMarket = u4.data || [];
+    allJoinReqs = u5.data || [];
+    allPosts = u7.data || [];
+    allComments = u8.data || [];
+    allInvites = u9.data || [];
+    allMarketReqs = u10.data || [];
+    cfgData = {};
+    (u6.data || []).forEach(r => { cfgData[r.key] = r.value; });
+    return true;
+  } catch (e) {
+    console.error('데이터 로드 실패:', e);
+    return false;
+  }
+}
+
+// ══ 실시간 구독 (다른 사람이 데이터 바꾸면 자동 갱신) ══
+function setupRealtime() {
+  sb.channel('kamfa-realtime')
+    .on('postgres_changes', { event: '*', schema: 'public' }, async (payload) => {
+      await loadAllData();
+      // 현재 보이는 화면 갱신
+      const active = document.querySelector('.sc.on');
+      if (!active) return;
+      const sid = active.id.replace('s-', '');
+      if (sid === 'home') rHome();
+      if (sid === 'tournament') rTour();
+      if (sid === 'transfer') rTrans();
+      if (sid === 'community') { rCommunityPlayers(); rCommunityTeams(); rCommunityFeed('free'); rCommunityFeed('video'); }
+      if (sid === 'profile') { upProfile(); rMyTeam(); rJoinReqs(); rInvites(); }
+      // 알림 배지 갱신
+      updateNotifBadge();
+    })
+    .subscribe();
+}
+
+// ══ 앱 시작 ══
+async function appInit() {
+  showLoading('서버에 연결 중...');
+  const ok = await loadAllData();
+  hideLoading();
+  if (!ok) {
+    showT('⚠️ 서버 연결 실패. 잠시 후 다시 시도해주세요.');
+    return;
+  }
+  // 저장된 로그인 정보 확인
+  const savedId = localStorage.getItem('kamfa_uid');
+  if (savedId) {
+    const u = allUsers.find(x => String(x.id) === savedId);
+    if (u) {
+      CU = u;
+      upProfile();
+      go('home');
+      if (u.is_admin) {
+        document.getElementById('afab').classList.add('on');
+        document.getElementById('aem').textContent = u.email;
+      }
+    }
+  }
+  rHome();
+  setupRealtime();
+}
+
+// ══ 로그인 ══
+async function doL() {
+  const email = document.getElementById('lem').value.trim();
+  const pw = document.getElementById('lpw').value;
+  const err = document.getElementById('lerr');
+  const u = allUsers.find(x => x.email === email && x.pw_hash === pw);
+  if (!u) { err.style.display = 'block'; return; }
+  err.style.display = 'none';
+  CU = u;
+  localStorage.setItem('kamfa_uid', String(u.id));
+  upProfile();
+  go('home');
+  showT(u.name + '님 환영합니다! ⚽');
+  if (u.is_admin) {
+    document.getElementById('afab').classList.add('on');
+    document.getElementById('aem').textContent = u.email;
+  }
+}
+
+// ══ 구글 로그인 (시뮬레이션) ══
+async function gL() {
+  const name = prompt('이름을 입력해주세요:');
+  if (!name) return;
+  const email = prompt('이메일을 입력해주세요:');
+  if (!email) return;
+  const region = prompt('지역을 입력해주세요 (예: 서울, 부산, 대전):', '서울') || '서울';
+  showLoading('계정 만드는 중...');
+  let u = allUsers.find(x => x.email === email);
+  if (!u) {
+    const { data, error } = await sb.from('users').insert({
+      email, pw_hash: 'google_' + Date.now(), name, region,
+      pos: '', team_id: null, team_name: '', is_admin: false
+    }).select().single();
+    if (error) { hideLoading(); showT('오류: ' + error.message); return; }
+    u = data;
+    await loadAllData();
+  }
+  hideLoading();
+  CU = u;
+  localStorage.setItem('kamfa_uid', String(u.id));
+  upProfile();
+  go('home');
+  showT(u.name + '님 환영합니다!');
+}
+
+// ══ 회원가입 ══
+async function doReg() {
+  const n = document.getElementById('rn').value.trim();
+  const e = document.getElementById('re').value.trim();
+  const pw = document.getElementById('rpw').value;
+  const pw2 = document.getElementById('rpw2').value;
+  const region = document.getElementById('r-region').value;
+  const terms = document.getElementById('rterms').checked;
+  if (!n || !e) { showT('이름과 이메일을 입력해주세요'); return; }
+  if (!region) { showT('지역을 선택해주세요'); return; }
+  if (pw.length < 8) { showT('비밀번호는 8자 이상'); return; }
+  if (pw !== pw2) { showT('비밀번호가 일치하지 않습니다'); return; }
+  if (!terms) { showT('이용약관에 동의해주세요'); return; }
+  const phone = (document.getElementById('rphone')?.value||'').replace(/\D/g,'');
+  if(!phone||phone.length<10){showT('전화번호를 정확히 입력해주세요');return;}
+  if(allUsers.find(x=>x.email===e)){showT('이미 가입된 이메일입니다');return;}
+  if(allUsers.find(x=>(x.phone||'').replace(/\D/g,'')===phone)){showT('이미 등록된 전화번호입니다');return;}
+  if (cfgData['reg_open'] === 'false') { showT('현재 가입이 비활성화되어 있습니다'); return; }
+  showLoading('계정 만드는 중...');
+  const { data, error } = await sb.from('users').insert({
+    email: e, pw_hash: pw, name: n,
+    pos: rPos || '', region,
+    team_id: null, team_name: '',
+    is_admin: false, is_expro: false,
+    goals: 0, assists: 0, games: 0,
+    height: document.getElementById('rht').value || '',
+    weight: document.getElementById('rwt').value || ''
+  }).select().single();
+  hideLoading();
+  if (error) { showT('가입 오류: ' + error.message); return; }
+  await loadAllData();
+  CU = data;
+  localStorage.setItem('kamfa_uid', String(data.id));
+  upProfile();
+  go('home');
+  showT(n + '님, KAMFA에 오신 걸 환영합니다! 🎉');
+}
+
+function doLo() {
+  CU = null;
+  localStorage.removeItem('kamfa_uid');
+  document.getElementById('afab').classList.remove('on');
+  go('login');
+}
+
+// ══ 프로필 갱신 ══
+function upProfile() {
+  if (!CU) return;
+  // 최신 데이터로 갱신
+  const fresh = allUsers.find(u => u.id === CU.id) || CU;
+  CU = fresh;
+  document.getElementById('pav').textContent = CU.name.slice(0, 2);
+  document.getElementById('pnm').textContent = CU.name;
+  const myTeam = allTeams.find(t => t.id === CU.team_id);
+  document.getElementById('ptm').textContent =
+    (myTeam ? myTeam.name : '팀 없음') + ' · ' + (CU.region || '지역없음') + ' · ' + (CU.pos || '포지션없음');
+  document.getElementById('pg').textContent = CU.goals || 0;
+  document.getElementById('pa').textContent = CU.assists || 0;
+  document.getElementById('pm').textContent = CU.games || 0;
+  const cb = document.getElementById('cash-balance');
+  if(cb) cb.textContent = '₩'+(Number(CU.cash_balance||0)).toLocaleString('ko-KR');
+  const pi = document.getElementById('pintro');
+  if(pi) pi.textContent = CU.intro || '자기소개를 추가해보세요.';
+  const pbd = document.getElementById('pbd');
+  pbd.innerHTML = '';
+  if (CU.pos) pbd.innerHTML += `<div class="pbdg pbdgb">${CU.pos}</div>`;
+  if (CU.region) pbd.innerHTML += `<div class="pbdg" style="background:rgba(139,92,246,.3)">📍${CU.region}</div>`;
+  updateNotifBadge();
+}
+
+function updateNotifBadge() {
+  if (!CU) return;
+  const myTeam = allTeams.find(t => t.captain_id === CU.id);
+  const badge = document.getElementById('notif-badge');
+  if (!badge) return;
+  if (myTeam) {
+    const cnt = allJoinReqs.filter(r => r.team_id === myTeam.id && r.status === 'pending').length;
+    if (cnt > 0) { badge.style.display = 'flex'; badge.textContent = cnt; }
+    else badge.style.display = 'none';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// ══ 색상 선택 ══
+function selColor(color, el) {
+  ctColor = color;
+  document.querySelectorAll('#ct-colors div').forEach(d => d.style.borderColor = 'transparent');
+  el.style.borderColor = '#000';
+}
+
+// ══ 팀 만들기 ══
+async function createTeam() {
+  if (!CU) { showT('로그인이 필요합니다'); return; }
+  const name = document.getElementById('ct-name').value.trim();
+  const region = document.getElementById('ct-region').value;
+  const desc = document.getElementById('ct-desc').value.trim();
+  if (!name) { showT('팀 이름을 입력해주세요'); return; }
+  if (!region) { showT('지역을 선택해주세요'); return; }
+  if (allTeams.some(t => t.captain_id === CU.id)) { showT('이미 팀을 만드셨습니다'); return; }
+  if (CU.team_id) { showT('먼저 현재 팀에서 탈퇴해주세요'); return; }
+  showLoading('팀 만드는 중...');
+  const { data: team, error } = await sb.from('teams').insert({
+    name, region, color: ctColor, description: desc,
+    captain_id: CU.id, captain_name: CU.name
+  }).select().single();
+  if (error) { hideLoading(); showT('오류: ' + error.message); return; }
+  // 감독을 팀에 배정
+  await sb.from('users').update({ team_id: team.id, team_name: name }).eq('id', CU.id);
+  await loadAllData();
+  hideLoading();
+  CU = allUsers.find(u => u.id === CU.id) || CU;
+  document.getElementById('ctmod').classList.remove('on');
+  showT(`"${name}" 팀이 만들어졌습니다! 🎉`);
+  rHome(); rCommunityTeams(); upProfile(); rMyTeam();
+}
+
+// ══ 팀 가입 신청 ══
+function openJoinModal(teamId) {
+  if (!CU) { showT('로그인이 필요합니다'); return; }
+  if (CU.team_id) { showT('먼저 현재 팀에서 탈퇴해주세요'); return; }
+  if (allJoinReqs.find(r => r.user_id === CU.id && r.status === 'pending')) { showT('이미 가입 신청 중입니다'); return; }
+  const team = allTeams.find(t => t.id === teamId);
+  if (!team) return;
+  if (team.captain_id === CU.id) { showT('본인이 만든 팀입니다'); return; }
+  tjTgt = team;
+  document.getElementById('tj-title').textContent = team.name + ' 가입 신청';
+  document.getElementById('tj-sub').textContent = `📍${team.region} · 감독의 승인 후 합류됩니다`;
+  document.getElementById('tj-msg').value = '';
+  document.getElementById('tjmod').classList.add('on');
+}
+
+async function submitJoin() {
+  if (!CU || !tjTgt) return;
+  const msg = document.getElementById('tj-msg').value.trim();
+  showLoading('신청 중...');
+  const { error } = await sb.from('join_requests').insert({
+    team_id: tjTgt.id, user_id: CU.id,
+    user_name: CU.name, user_pos: CU.pos || '',
+    user_region: CU.region || '',
+    message: msg, status: 'pending'
+  });
+  await loadAllData();
+  hideLoading();
+  if (error) { showT('오류: ' + error.message); return; }
+  document.getElementById('tjmod').classList.remove('on');
+  showT(`${tjTgt.name}에 가입 신청했습니다! ⏳`);
+  rCommunityTeams(); upProfile(); rMyTeam();
+}
+
+async function approveJoin(rid) {
+  const r = allJoinReqs.find(x => x.id === rid);
+  if (!r) return;
+  showLoading('승인 처리 중...');
+  await sb.from('join_requests').update({ status: 'approved' }).eq('id', rid);
+  const team = allTeams.find(t => t.id === r.team_id);
+  await sb.from('users').update({ team_id: r.team_id, team_name: team ? team.name : '' }).eq('id', r.user_id);
+  await loadAllData();
+  hideLoading();
+  showT('가입 승인 완료! ✅');
+  rMyTeam(); rJoinReqs(); upProfile(); rCommunityTeams();
+}
+
+async function rejectJoin(rid) {
+  showLoading('처리 중...');
+  await sb.from('join_requests').update({ status: 'rejected' }).eq('id', rid);
+  await loadAllData();
+  hideLoading();
+  showT('가입 거절 처리됨');
+  rMyTeam(); rJoinReqs();
+}
+
+async function cancelJoin(rid) {
+  showLoading('취소 중...');
+  await sb.from('join_requests').delete().eq('id', rid);
+  await loadAllData();
+  hideLoading();
+  showT('가입 신청을 취소했습니다');
+  rMyTeam();
+}
+
+async function leaveTeam() {
+  if (!CU) return;
+  showLoading('탈퇴 처리 중...');
+  await sb.from('users').update({ team_id: null, team_name: '' }).eq('id', CU.id);
+  await loadAllData();
+  CU = allUsers.find(u => u.id === CU.id) || CU;
+  hideLoading();
+  showT('팀에서 탈퇴했습니다');
+  upProfile(); rMyTeam(); rCommunityTeams(); rHome();
+}
+
+async function kickMember(uid) {
+  if (!confirm('이 팀원을 내보내시겠습니까?')) return;
+  showLoading('처리 중...');
+  await sb.from('users').update({ team_id: null, team_name: '' }).eq('id', uid);
+  await loadAllData();
+  CU = allUsers.find(u => u.id === CU.id) || CU;
+  hideLoading();
+  showT('팀원을 내보냈습니다');
+  rMyTeam(); rCommunityTeams();
+}
+
+async function disbandTeam(tid) {
+  showLoading('팀 해체 중...');
+  // 팀원 모두 탈퇴
+  await sb.from('users').update({ team_id: null, team_name: '' }).eq('team_id', tid);
+  await sb.from('join_requests').delete().eq('team_id', tid);
+  await sb.from('teams').delete().eq('id', tid);
+  await loadAllData();
+  CU = allUsers.find(u => u.id === CU.id) || CU;
+  hideLoading();
+  showT('팀이 해체되었습니다');
+  upProfile(); rMyTeam(); rCommunityTeams(); rHome();
+}
+
+// ══ MY TEAM 렌더 ══
+function rMyTeam() {
+  const el = document.getElementById('my-team-section');
+  if (!CU || !el) return;
+  const myManagedTeam = allTeams.find(t => t.captain_id === CU.id);
+  const myTeam = allTeams.find(t => t.id === CU.team_id);
+  const myReq = allJoinReqs.find(r => r.user_id === CU.id && r.status === 'pending');
+  let html = '';
+  if (myManagedTeam) {
+    const members = allUsers.filter(u => u.team_id === myManagedTeam.id);
+    html = `<div style="background:var(--W);border-radius:14px;border:1px solid var(--g2);overflow:hidden;margin-bottom:10px">
+      <div style="padding:14px;display:flex;align-items:center;gap:12px">
+        <div style="width:46px;height:46px;border-radius:12px;background:${myManagedTeam.color||'#374151'};display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;flex-shrink:0">${myManagedTeam.name.slice(0,1)}</div>
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:900;color:var(--K)">${myManagedTeam.name}</div>
+          <div style="font-size:11px;color:var(--g5);margin-top:2px">📍${myManagedTeam.region} · 내가 만든 팀</div>
+        </div>
+        <span class="pcap">⭐ 감독</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);background:var(--g0);border-top:1px solid var(--g1)">
+        <div style="padding:10px;text-align:center;border-right:1px solid var(--g1)"><div style="font-size:17px;font-weight:900;color:var(--Bd)">${members.length}</div><div style="font-size:9px;color:var(--g5)">팀원 수</div></div>
+        <div style="padding:10px;text-align:center;border-right:1px solid var(--g1)"><div style="font-size:14px;font-weight:900;color:var(--Bd)">${myManagedTeam.region}</div><div style="font-size:9px;color:var(--g5)">지역</div></div>
+        <div style="padding:10px;text-align:center"><div style="font-size:17px;font-weight:900;color:var(--R)">${allJoinReqs.filter(r=>r.team_id===myManagedTeam.id&&r.status==='pending').length}</div><div style="font-size:9px;color:var(--g5)">가입 신청</div></div>
+      </div>
+      ${members.length > 0 ? `<div style="padding:10px 14px;border-top:1px solid var(--g1)">
+        <div style="font-size:11px;font-weight:700;color:var(--g7);margin-bottom:8px">팀원 목록</div>
+        ${members.map(m=>`<div class="mem-row"><div class="mem-av" style="background:${getUColor(m)}">${m.name.slice(0,2)}</div><div class="mem-nm">${m.name} ${m.pos?`<span class="pb p${m.pos.toLowerCase()}">${m.pos}</span>`:''}</div>${m.id!==myManagedTeam.captain_id?`<button onclick="kickMember(${m.id})" style="background:none;border:none;color:var(--R);font-size:12px;cursor:pointer;padding:2px 5px">✕</button>`:''}</div>`).join('')}
+      </div>` : ''}
+      <div style="padding:10px 14px;border-top:1px solid var(--g1)">
+        <button onclick="if(confirm('팀을 해체하시겠습니까?'))disbandTeam(${myManagedTeam.id})" style="width:100%;padding:8px;background:var(--g0);border:1px solid var(--g2);border-radius:9px;font-size:11px;font-weight:700;color:var(--R);cursor:pointer">팀 해체</button>
+      </div>
+    </div>`;
+  } else if (myTeam) {
+    html = `<div style="background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px">
+      <div style="width:42px;height:42px;border-radius:11px;background:${myTeam.color||'#374151'};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff;flex-shrink:0">${myTeam.name.slice(0,1)}</div>
+      <div style="flex:1"><div style="font-size:14px;font-weight:700;color:var(--K)">${myTeam.name}</div><div style="font-size:11px;color:var(--g5);margin-top:2px">📍${myTeam.region} · 팀원</div></div>
+      <button onclick="if(confirm('팀을 탈퇴하시겠습니까?'))leaveTeam()" style="padding:7px 12px;background:var(--g0);border:1px solid var(--g2);border-radius:9px;font-size:11px;font-weight:700;color:var(--R);cursor:pointer">탈퇴</button>
+    </div>`;
+  } else if (myReq) {
+    const reqTeam = allTeams.find(t => t.id === myReq.team_id);
+    html = `<div style="background:#FFF7ED;border-radius:14px;border:1px solid #FED7AA;padding:14px;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;color:#92400E;margin-bottom:4px">⏳ 가입 신청 대기 중</div>
+      <div style="font-size:11px;color:#B45309">${reqTeam?reqTeam.name:'팀'} 감독의 승인을 기다리고 있습니다</div>
+      <button onclick="cancelJoin(${myReq.id})" style="margin-top:10px;padding:6px 12px;background:var(--g0);border:1px solid var(--g2);border-radius:8px;font-size:11px;font-weight:700;color:var(--g5);cursor:pointer">신청 취소</button>
+    </div>`;
+  } else {
+    html = `<div style="background:var(--Bl);border-radius:14px;border:1px solid #C7D7F8;padding:14px;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;color:var(--Bd);margin-bottom:4px">⚽ 아직 팀이 없습니다</div>
+      <div style="font-size:11px;color:var(--B);margin-bottom:10px">팀을 찾아 가입하거나 직접 팀을 만들어보세요</div>
+      <div style="display:flex;gap:8px">
+        <button onclick="go('community');switchCommTab('team')" style="flex:1;padding:8px;background:var(--B);border:none;border-radius:9px;font-size:11px;font-weight:800;color:#fff;cursor:pointer">팀 찾기</button>
+        <button onclick="document.getElementById('ctmod').classList.add('on')" style="flex:1;padding:8px;background:var(--K);border:none;border-radius:9px;font-size:11px;font-weight:800;color:#fff;cursor:pointer">팀 만들기</button>
+      </div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function rJoinReqs() {
+  if (!CU) return;
+  const myTeam = allTeams.find(t => t.captain_id === CU.id);
+  const sec = document.getElementById('my-join-req');
+  const list = document.getElementById('join-req-list');
+  const cnt = document.getElementById('req-cnt');
+  if (!myTeam || !sec) return;
+  const reqs = allJoinReqs.filter(r => r.team_id === myTeam.id && r.status === 'pending');
+  if (reqs.length === 0) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  cnt.textContent = reqs.length;
+  list.innerHTML = reqs.map(r => `
+    <div class="req-row">
+      <div class="req-av">${r.user_name.slice(0,2)}</div>
+      <div class="req-info">
+        <div class="req-nm">${r.user_name} ${r.user_pos?`<span class="pb p${r.user_pos.toLowerCase()}">${r.user_pos}</span>`:''} ${r.user_region?`<span class="pregion">📍${r.user_region}</span>`:''}</div>
+        <div class="req-if">${r.message||'메시지 없음'}</div>
+      </div>
+      <div class="req-btns">
+        <button class="req-ok" onclick="approveJoin(${r.id})">✅ 승인</button>
+        <button class="req-no" onclick="rejectJoin(${r.id})">✗ 거절</button>
+      </div>
+    </div>`).join('');
+}
+
+// ══ 커뮤니티 ══
+function switchCommTab(tab) {
+  commTab = tab;
+  ['player','team','free','video'].forEach(name => {
+    const el = document.getElementById('comm-'+name);
+    if(el) el.style.display = name === tab ? 'flex' : 'none';
+    const btn = document.getElementById('comm-tab-'+name);
+    if(btn) btn.classList.toggle('on', name === tab);
+  });
+  if(tab==='free') rCommunityFeed('free');
+  if(tab==='video') rCommunityFeed('video');
+}
+
+function selRegion(el) {
+  regionFilter = el.dataset.r;
+  document.querySelectorAll('#region-tabs .ftab').forEach(t => t.classList.toggle('on', t.dataset.r === regionFilter));
+  rCommunityPlayers();
+}
+function selPos2(el, pos) {
+  posFilter = pos;
+  ['all','fw','mf','df','gk'].forEach(p => document.getElementById('cp-'+p)?.classList.remove('on'));
+  el.classList.add('on');
+  rCommunityPlayers();
+}
+function selTeamRegion(el) {
+  teamRegionFilter = el.dataset.r;
+  document.querySelectorAll('#team-region-tabs .ftab').forEach(t => t.classList.toggle('on', t.dataset.r === teamRegionFilter));
+  rCommunityTeams();
+}
+
+function rCommunityPlayers() {
+  let players = allUsers.filter(u => !u.is_admin);
+  if (regionFilter !== '전체') players = players.filter(u => u.region === regionFilter);
+  if (posFilter !== 'all') players = players.filter(u => u.pos === posFilter);
+  const el = document.getElementById('community-players');
+  if (!el) return;
+  if (players.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-ico">👤</div><div class="empty-t">${regionFilter !== '전체' ? regionFilter + ' 지역 선수가 없습니다' : '등록된 선수가 없습니다'}</div><div class="empty-s">회원가입하면 선수 DB에 표시됩니다</div></div>`;
+    return;
+  }
+  el.innerHTML = players.map(u => {
+    const myTeam = allTeams.find(t => t.id === u.team_id);
+    const isCap = allTeams.some(t => t.captain_id === u.id);
+    return `<div class="pc">
+      <div class="pc-top">
+        <div class="pc-av" style="background:${getUColor(u)}">${u.name.slice(0,2)}</div>
+        <div style="flex:1">
+          <div class="pc-name">${u.name}</div>
+          <div class="pc-meta">${myTeam ? myTeam.name : '팀 없음'} · ${u.created_at ? u.created_at.slice(0,10) : ''} 가입</div>
+          <div class="pc-badges">
+            ${u.pos ? `<span class="pb p${u.pos.toLowerCase()}">${u.pos}</span>` : ''}
+            ${u.region ? `<span class="pregion">📍${u.region}</span>` : ''}
+            ${isCap ? `<span class="pcap">⭐ 감독</span>` : ''}
+            ${u.is_expro ? `<span class="pb pex">선출</span>` : ''}
+            ${u.height ? `<span style="font-size:9px;color:var(--g5)">${u.height}cm</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="pc-stats">
+        <div class="pc-stat"><div class="pc-stat-n">${u.goals||0}</div><div class="pc-stat-l">득점</div></div>
+        <div class="pc-stat"><div class="pc-stat-n">${u.assists||0}</div><div class="pc-stat-l">어시스트</div></div>
+        <div class="pc-stat"><div class="pc-stat-n">${u.games||0}</div><div class="pc-stat-l">경기</div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function rCommunityTeams() {
+  let teams = [...allTeams];
+  if (teamRegionFilter !== '전체') teams = teams.filter(t => t.region === teamRegionFilter);
+  const el = document.getElementById('community-teams');
+  if (!el) return;
+  if (teams.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-ico">🏟️</div><div class="empty-t">${teamRegionFilter !== '전체' ? teamRegionFilter + ' 팀이 없습니다' : '등록된 팀이 없습니다'}</div><div class="empty-s">"팀 만들기"를 눌러 첫 번째 팀을 만들어보세요!</div></div>`;
+    return;
+  }
+  el.innerHTML = teams.map(t => {
+    const members = allUsers.filter(u => u.team_id === t.id);
+    const pendingCnt = allJoinReqs.filter(r => r.team_id === t.id && r.status === 'pending').length;
+    const myReq = CU ? allJoinReqs.find(r => r.team_id === t.id && r.user_id === CU.id && r.status === 'pending') : null;
+    const isMember = CU && CU.team_id === t.id;
+    const isCap = CU && t.captain_id === CU.id;
+    let actionBtn = '';
+    if (!CU) actionBtn = `<button onclick="showT('로그인이 필요합니다')" style="padding:8px 14px;background:var(--g1);border:none;border-radius:9px;font-size:11px;font-weight:700;color:var(--g5);cursor:pointer">로그인 필요</button>`;
+    else if (isCap) actionBtn = `<span style="font-size:11px;color:var(--g5);font-weight:700">⭐ 내 팀</span>`;
+    else if (isMember) actionBtn = `<span style="font-size:11px;color:var(--G);font-weight:700">✅ 소속 팀</span>`;
+    else if (myReq) actionBtn = `<span style="font-size:11px;color:var(--A);font-weight:700">⏳ 신청 중</span>`;
+    else actionBtn = `<button onclick="openJoinModal(${t.id})" style="padding:8px 14px;background:var(--B);border:none;border-radius:9px;font-size:11px;font-weight:800;color:#fff;cursor:pointer">가입 신청</button>`;
+    return `<div class="tc3">
+      <div class="tc3-hdr">
+        <div class="tc3-bdg" style="background:${t.color||'#374151'}">${t.name.slice(0,1)}</div>
+        <div style="flex:1">
+          <div class="tc3-name">${t.name}</div>
+          <div class="tc3-meta">📍${t.region} · 감독: ${t.captain_name||'?'} · ${t.created_at?t.created_at.slice(0,10):''} 창단</div>
+          ${t.description ? `<div style="font-size:11px;color:var(--g5);margin-top:4px">${t.description}</div>` : ''}
+        </div>
+        ${actionBtn}
+      </div>
+      <div class="tc3-stats">
+        <div class="tc3-stat"><div class="tc3-stat-n">${members.length}</div><div class="tc3-stat-l">팀원</div></div>
+        <div class="tc3-stat"><div class="tc3-stat-n">${t.region}</div><div class="tc3-stat-l">지역</div></div>
+        <div class="tc3-stat"><div class="tc3-stat-n">${pendingCnt}</div><div class="tc3-stat-l">신청 대기</div></div>
+      </div>
+      ${members.length > 0 ? `<div style="padding:10px 14px;border-top:1px solid var(--g1);display:flex;gap:7px;flex-wrap:wrap">
+        ${members.slice(0,8).map(m=>`<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><div style="width:28px;height:28px;border-radius:50%;background:${getUColor(m)};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">${m.name.slice(0,1)}</div><div style="font-size:9px;color:var(--g5);max-width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.name}</div></div>`).join('')}
+        ${members.length > 8 ? `<div style="font-size:10px;color:var(--g5);align-self:center">+${members.length-8}명</div>` : ''}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ══ HOME 렌더 ══
+function rHome() {
+  const nb = document.getElementById('nb');
+  const nbt = document.getElementById('nbt');
+  if (cfgData['notice']) { nb.style.display = 'block'; nbt.textContent = cfgData['notice']; }
+  else nb.style.display = 'none';
+  const ht = document.getElementById('htit');
+  const hs = document.getElementById('hsub');
+  const hb = document.getElementById('hbdg');
+  if (ht) ht.innerHTML = (cfgData['hero_title'] || '아마추어 축구의\n새로운 리그').replace('\n', '<br>');
+  if (hs) hs.textContent = cfgData['hero_sub'] || '지금 바로 시작하세요';
+  if (hb) hb.textContent = cfgData['hero_badge'] || 'KAMFA';
+  document.getElementById('stp').textContent = allUsers.filter(u => !u.is_admin).length;
+  document.getElementById('stt').textContent = allTeams.length;
+  document.getElementById('stm').textContent = allMatches.filter(m => m.status === 'live').length;
+  const ms = document.getElementById('market-status');
+  if (ms) ms.textContent = cfgData['market_open'] === 'true' ? '이적 시장 열림 ✅' : '이적 시장 닫힘 🔒';
+  const hm = document.getElementById('hm');
+  const recent = allMatches.slice(-2).reverse();
+  hm.innerHTML = recent.length === 0
+    ? `<div class="empty"><div class="empty-ico">🏟️</div><div class="empty-t">등록된 경기가 없습니다</div></div>`
+    : recent.map(mh).join('');
+  const htc = document.getElementById('htc');
+  if (allMarket.length === 0) {
+    htc.innerHTML = `<div style="width:200px;flex-shrink:0;padding:20px;text-align:center;color:var(--g4);font-size:12px">이적 시장 준비 중</div>`;
+  } else {
+    htc.innerHTML = allMarket.slice(0, 4).map(p => {
+      const bids = allMarket; // 최고 입찰가는 별도 쿼리 필요 - 간단히 0으로 표시
+      return `<div class="tcm2">
+        <div class="tcmt">
+          <div class="tcmav" style="background:${p.color||'#374151'}">${p.name.slice(0,1)}</div>
+          <div style="flex:1"><div class="tcmn">${p.name}</div><div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap"><span class="pb p${(p.pos||'mf').toLowerCase()}">${p.pos||'?'}</span>${p.is_expro?'<span class="pb pex">선출</span>':''}</div></div>
+          <div class="tcmb"><div class="tcma">입찰하기</div><div class="tcml">클릭하세요</div></div>
+        </div>
+        <div class="bb"><div class="bf" style="width:30%"></div></div>
+        <div class="tbot"><div class="bct">경매 진행 중</div><button class="bact" onclick="oBid(${p.id})">입찰하기</button></div>
+      </div>`;
+    }).join('');
+  }
+  if (cfgData['market_open'] === 'true' && cfgData['market_deadline']) {
+    startTimer(cfgData['market_deadline']);
+  }
+}
+
+function mh(m) {
+  const sc = m.status === 'upcoming' ? `<div class="mvs">vs</div>` : `<div class="mscore">${m.home_score}–${m.away_score}</div>`;
+  const bd = m.status === 'live' ? `<span class="bdg bl2"><div class="bd3"></div>라이브</span>` : m.status === 'upcoming' ? `<span class="bdg bu2">예정</span>` : `<span class="bdg bn2">종료</span>`;
+  return `<div class="mc"><div class="mct"><span class="mcr">${m.round||''}</span>${bd}</div><div class="mcb"><div class="mt3"><div class="mav" style="background:${m.home_color||'#374151'}">${(m.home_team||'?').slice(0,2)}</div><div class="mn2">${m.home_team||'?'}</div></div><div class="msc">${sc}<div class="mtime2">${m.match_date||''} ${m.match_time||''}</div></div><div class="mt3"><div class="mav" style="background:${m.away_color||'#6B7280'}">${(m.away_team||'?').slice(0,2)}</div><div class="mn2">${m.away_team||'?'}</div></div></div>${m.venue?`<div class="mvn">📍${m.venue}</div>`:''}</div>`;
+}
+
+function rTour() {
+  const el = document.getElementById('tour-content');
+  if (allMatches.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-ico">🏆</div><div class="empty-t">등록된 경기가 없습니다</div><div class="empty-s">관리자가 경기를 등록하면 표시됩니다</div></div>`;
+    return;
+  }
+  const byTour = {};
+  allMatches.forEach(m => { const t = m.tournament || '기타'; if (!byTour[t]) byTour[t] = []; byTour[t].push(m); });
+  el.innerHTML = Object.keys(byTour).map(t => `
+    <div style="margin-bottom:20px">
+      <div style="background:var(--Bl);border-radius:12px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border:1px solid #C7D7F8">
+        <div><div style="font-size:12px;font-weight:900;color:var(--Bd)">${t}</div></div>
+        <div style="text-align:right"><div style="font-size:10px;color:var(--Bd)">선출 쿼터</div><div style="font-size:12px;font-weight:900;color:var(--Bd)">최대 3명</div></div>
+      </div>
+      ${byTour[t].map(mh).join('')}
+    </div>`).join('');
+}
+
+async function rTrans() {
+  const cfg = cfgData;
+  const bar = document.getElementById('market-bar');
+  if (cfg['market_open'] === 'true' && cfg['market_deadline']) { bar.style.display = 'flex'; startTimer(cfg['market_deadline']); }
+  else bar.style.display = 'none';
+  const el = document.getElementById('tlist');
+  if (cfg['market_open'] !== 'true') {
+    el.innerHTML = `<div class="empty"><div class="empty-ico">🔒</div><div class="empty-t">이적 시장이 닫혀 있습니다</div></div>`;
+    return;
+  }
+  if (allMarket.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-ico">👤</div><div class="empty-t">등록된 선수가 없습니다</div></div>`;
+    return;
+  }
+  // 각 선수별 최고 입찰 조회
+  showLoading('이적 시장 불러오는 중...');
+  const { data: bidsData } = await sb.from('bids').select('player_id, amount').order('amount', { ascending: false });
+  hideLoading();
+  const bidsMap = {};
+  (bidsData || []).forEach(b => { if (!bidsMap[b.player_id] || bidsMap[b.player_id].max < b.amount) bidsMap[b.player_id] = { max: b.amount, cnt: (bidsMap[b.player_id]?.cnt || 0) + 1 }; });
+  el.innerHTML = allMarket.map(p => {
+    const bidInfo = bidsMap[p.id] || { max: 0, cnt: 0 };
+    const pct = Math.min(95, Math.round(bidInfo.max / 1000 * 100));
+    return `<div class="mc" style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <div style="width:46px;height:46px;border-radius:50%;background:${p.color||'#374151'};display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#fff;flex-shrink:0">${p.name.slice(0,1)}</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:14px;font-weight:700;color:var(--K)">${p.name}</span><span class="pb p${(p.pos||'mf').toLowerCase()}">${p.pos||'?'}</span>${p.is_expro?'<span class="pb pex">선출</span>':''}</div>
+          <div style="font-size:11px;color:var(--g5);margin-top:3px">${p.age?p.age+'세':''} ${p.region?'📍'+p.region:''}</div>
+        </div>
+        <div style="text-align:right"><div style="font-size:18px;font-weight:900;color:var(--Bd)">${bidInfo.max>0?'₩'+bidInfo.max+'만':'입찰없음'}</div><div style="font-size:10px;color:var(--g5)">최고 입찰</div></div>
+      </div>
+      <div class="bb"><div class="bf" data-pct="${pct}" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:11px;color:var(--g5)">${bidInfo.cnt}팀 경쟁</div><button class="bact" style="padding:9px 18px;font-size:12px" onclick="oBid(${p.id})">입찰하기</button></div>
+    </div>`;
+  }).join('');
+  setTimeout(() => document.querySelectorAll('.bf').forEach(e => e.style.width = e.dataset.pct + '%'), 300);
+}
+
+// ══ 입찰 ══
+async function oBid(pid) {
+  if (!CU) { showT('로그인이 필요합니다'); return; }
+  bTgt = allMarket.find(p => p.id === pid);
+  if (!bTgt) return;
+  showLoading('입찰 정보 불러오는 중...');
+  const { data: bidsData } = await sb.from('bids').select('amount').eq('player_id', pid).order('amount', { ascending: false });
+  hideLoading();
+  const top = bidsData && bidsData.length > 0 ? bidsData[0].amount : 0;
+  const cnt = bidsData ? bidsData.length : 0;
+  document.getElementById('bt').textContent = bTgt.name + ' 선수 입찰';
+  document.getElementById('bs').textContent = `최고 입찰: ${top > 0 ? '₩' + top + '만' : '없음'} · ${cnt}팀 경쟁 중`;
+  document.getElementById('bw').textContent = top > 0 ? `₩${top}만보다 높게 입찰해야 합니다` : '첫 번째 입찰자가 되세요!';
+  document.getElementById('bps').innerHTML = [top + 100, top + 200, top + 500, top + 1000]
+    .filter(v => v > 0).map(v => `<div class="bpr" onclick="document.getElementById('bv').value=${v}">₩${v}만</div>`).join('');
+  document.getElementById('bv').value = '';
+  document.getElementById('bmod').classList.add('on');
+}
+function xBid() { document.getElementById('bmod').classList.remove('on'); }
+async function cBid() {
+  const amt = parseInt(document.getElementById('bv').value) || 0;
+  if (amt <= 0) { showT('금액을 입력해주세요'); return; }
+  showLoading('입찰 처리 중...');
+  const { data: cur } = await sb.from('bids').select('amount').eq('player_id', bTgt.id).order('amount', { ascending: false }).limit(1);
+  const top = cur && cur.length > 0 ? cur[0].amount : 0;
+  if (amt <= top) { hideLoading(); showT(`₩${top}만보다 높아야 합니다`); return; }
+  const { error } = await sb.from('bids').insert({ player_id: bTgt.id, team_name: CU.team_name || CU.name, user_id: CU.id, amount: amt });
+  hideLoading();
+  if (error) { showT('오류: ' + error.message); return; }
+  xBid();
+  await rTrans();
+  showT(`${bTgt.name} 선수 ₩${amt}만 입찰! 🎉`);
+}
+
+// ══ 타이머 ══
+function startTimer(deadline) {
+  if (timerIv) clearInterval(timerIv);
+  function tick() {
+    const diff = new Date(deadline).getTime() - Date.now();
+    const e1 = document.getElementById('cd');
+    const e2 = document.getElementById('cd2');
+    if (diff <= 0) { [e1, e2].forEach(e => { if (e) e.textContent = '종료됨'; }); clearInterval(timerIv); return; }
+    const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+    const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+    const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+    const v = `${h}:${m}:${s}`;
+    [e1, e2].forEach(e => { if (e) e.textContent = v; });
+  }
+  tick();
+  timerIv = setInterval(tick, 1000);
+}
+
+// ══ 실력 평가 ══
+function esp(el) { document.querySelectorAll('#epos .po').forEach(b => b.classList.remove('sl')); ePos = el.dataset.v; el.classList.add('sl'); }
+function tit(el) { const v = el.dataset.v; if (eItems.has(v)) { eItems.delete(v); el.classList.remove('sl'); } else { eItems.add(v); el.classList.add('sl'); } }
+function hfl(input) { if (!input.files || !input.files[0]) return; eFile = input.files[0]; const mb = (eFile.size / 1024 / 1024).toFixed(1); document.getElementById('fprev').innerHTML = `<div class="fpv"><span style="font-size:16px">🎬</span><span class="fpvn">${eFile.name}</span><span style="font-size:10px;color:var(--g5)">${mb}MB</span><button class="fpvr" onclick="rfl()">✕</button></div>`; document.getElementById('uz').style.borderColor = 'var(--B)'; }
+function rfl() { eFile = null; document.getElementById('fprev').innerHTML = ''; document.getElementById('efl').value = ''; document.getElementById('uz').style.borderColor = 'var(--g3)'; }
+async function subE() {
+  const n = document.getElementById('en').value.trim();
+  const c = document.getElementById('ec').value.trim();
+  const lnk = document.getElementById('elnk').value.trim();
+  const mmo = document.getElementById('emmo').value.trim();
+  const lvl = document.getElementById('elvl').value;
+  if (!n) { showT('이름을 입력해주세요'); return; }
+  if (!c) { showT('연락처를 입력해주세요'); return; }
+  if (!eFile && !lnk) { showT('영상을 첨부해주세요'); return; }
+  const btn = document.getElementById('ebtn');
+  btn.innerHTML = '<div style="width:18px;height:18px;border:2.5px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sr .7s linear infinite;display:inline-block"></div>';
+  btn.disabled = true;
+  await sb.from('eval_requests').insert({ name: n, contact: c, pos: ePos || '미선택', level: lvl, video_link: eFile ? eFile.name : lnk, eval_items: [...eItems].join(', '), memo: mmo, status: 'pending' });
+  const sub = encodeURIComponent(`[KAMFA 실력평가] ${n} — ${ePos || '미선택'}`);
+  const body = encodeURIComponent(`이름: ${n}\n연락처: ${c}\n포지션: ${ePos || '미선택'}\n레벨: ${lvl || '미입력'}\n\n[영상]\n${eFile ? '파일: ' + eFile.name : '링크: ' + lnk}\n\n[항목]\n${[...eItems].join(', ') || '없음'}\n\n[메모]\n${mmo || '없음'}`);
+  setTimeout(() => {
+    window.open(`mailto:jostandone@naver.com?subject=${sub}&body=${body}`, '_blank');
+    document.getElementById('eokinfo').innerHTML = `<div class="sir"><span class="sil">신청자</span><span class="siv">${n}</span></div><div class="sir"><span class="sil">포지션</span><span class="siv">${ePos || '미선택'}</span></div><div class="sir"><span class="sil">연락처</span><span class="siv">${c}</span></div>`;
+    document.getElementById('ef').style.display = 'none';
+    document.getElementById('eok').style.display = 'block';
+  }, 1500);
+}
+function resetE() { document.getElementById('ef').style.display = 'block'; document.getElementById('eok').style.display = 'none'; document.getElementById('ebtn').innerHTML = '실력 평가 신청하기'; document.getElementById('ebtn').disabled = false; ePos = ''; eItems.clear(); eFile = null; ['en', 'ec', 'elnk', 'emmo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); document.getElementById('elvl').value = ''; document.querySelectorAll('#epos .po,#eit .ei').forEach(b => b.classList.remove('sl')); rfl(); }
+
+// ══ 폼 선택 ══
+function rsp(el) { document.querySelectorAll('#rpos .po').forEach(b => b.classList.remove('sl')); rPos = el.dataset.v; el.classList.add('sl'); }
+function rsf(el) { document.querySelectorAll('#rfot .fo').forEach(b => b.classList.remove('sl')); rFoot = el.dataset.v; el.classList.add('sl'); }
+
+// ══ 유틸 ══
+function getUColor(u) { const colors = ['#1B55E8', '#7C3AED', '#DC2626', '#059669', '#D97706', '#0891B2', '#BE185D']; return colors[u.id % colors.length]; }
+
+// ════════ ADMIN PANEL ════════
+function oA() { document.getElementById('aov').classList.add('on'); document.getElementById('adr').classList.add('on'); rAdmin(); }
+function cA() { document.getElementById('aov').classList.remove('on'); document.getElementById('adr').classList.remove('on'); }
+function stab(t) { aTab = t; document.querySelectorAll('.at').forEach((el, i) => { el.classList.toggle('on', ['d','u','tm','mc','tr','ev','cfg'][i] === t); }); rAdmin(); }
+
+function rAdmin() {
+  const el = document.getElementById('ab3');
+  const members = allUsers.filter(u => !u.is_admin);
+  const pending = [];
+  if (aTab === 'd') {
+    el.innerHTML = `<div class="ast">📊 현황</div>
+      <div class="ag">
+        <div class="ac"><div class="acn">${members.length}</div><div class="acl">가입 회원</div></div>
+        <div class="ac"><div class="acn">${allTeams.length}</div><div class="acl">등록 팀</div></div>
+        <div class="ac"><div class="acn">${allMatches.length}</div><div class="acl">경기</div></div>
+        <div class="ac"><div class="acn">${allJoinReqs.filter(r=>r.status==='pending').length}</div><div class="acl">가입 신청 대기</div></div>
+      </div>
+      <div class="ast">빠른 작업</div>
+      <button class="ab4 abk" onclick="stab('mc')">⚽ 경기 등록</button>
+      <button class="ab4 abb" onclick="stab('tr')">🔄 이적 시장 관리</button>
+      <button class="ab4 abo" onclick="stab('cfg')">⚙️ 앱 설정</button>`;
+  } else if (aTab === 'u') {
+    el.innerHTML = `<div class="ast">회원 (${members.length}명)</div>
+      ${members.length === 0 ? '<div class="empty"><div class="empty-t">가입한 회원이 없습니다</div></div>' :
+        members.map(u => {
+          const myTeam = allTeams.find(t => t.id === u.team_id);
+          return `<div class="u-row">
+            <div class="u-av">${u.name.slice(0,2)}</div>
+            <div style="flex:1">
+              <div class="u-nm">${u.name} ${u.pos?`<span class="pb p${u.pos.toLowerCase()}">${u.pos}</span>`:''} ${u.region?`<span class="pregion">📍${u.region}</span>`:''}</div>
+              <div class="u-if">${u.email} · ${myTeam?myTeam.name:'팀없음'} · ${u.created_at?u.created_at.slice(0,10):''}</div>
+            </div>
+            <button onclick="editStats(${u.id})" style="background:none;border:1px solid var(--g3);border-radius:7px;padding:4px 8px;font-size:10px;font-weight:700;color:var(--B);cursor:pointer">수정</button>
+          </div>`;
+        }).join('')}`;
+  } else if (aTab === 'tm') {
+    el.innerHTML = `<div class="ast">등록된 팀 (${allTeams.length}개)</div>
+      ${allTeams.length === 0 ? '<div class="empty"><div class="empty-t">등록된 팀이 없습니다</div></div>' :
+        allTeams.map(t => {
+          const members = allUsers.filter(u => u.team_id === t.id);
+          return `<div class="item-row">
+            <div style="width:28px;height:28px;border-radius:7px;background:${t.color||'#374151'};flex-shrink:0"></div>
+            <div style="flex:1"><div class="item-label">${t.name} <span class="pregion">📍${t.region}</span></div><div class="item-sub">감독: ${t.captain_name||'?'} · ${members.length}명</div></div>
+            <button class="item-del" onclick="adminDelTeam(${t.id})">🗑️</button>
+          </div>`;
+        }).join('')}`;
+  } else if (aTab === 'mc') {
+    el.innerHTML = `<div class="ast">경기 등록</div>
+      <input class="ain" id="mc-tour" placeholder="대회명 *"/>
+      <input class="ain" id="mc-round" placeholder="라운드"/>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <input class="ain" id="mc-home" placeholder="홈팀 *" style="margin-bottom:0"/>
+        <input class="ain" id="mc-away" placeholder="원정팀 *" style="margin-bottom:0"/>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+        <input class="ain" id="mc-hc" type="color" value="#1B55E8" style="height:36px;cursor:pointer;margin-bottom:0"/>
+        <input class="ain" id="mc-ac" type="color" value="#DC2626" style="height:36px;cursor:pointer;margin-bottom:0"/>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+        <input class="ain" id="mc-date" type="date" style="margin-bottom:0"/>
+        <input class="ain" id="mc-time" type="time" style="margin-bottom:0"/>
+      </div>
+      <input class="ain" id="mc-venue" placeholder="경기장 (선택)" style="margin-top:6px"/>
+      <select class="ain" id="mc-status" style="margin-bottom:0"><option value="upcoming">예정</option><option value="live">라이브</option><option value="done">종료</option></select>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:6px;margin-bottom:6px">
+        <input class="ain" id="mc-hs" type="number" placeholder="홈 스코어" min="0" style="margin-bottom:0"/>
+        <span style="font-size:18px;font-weight:700;color:var(--g3);text-align:center">—</span>
+        <input class="ain" id="mc-as" type="number" placeholder="원정 스코어" min="0" style="margin-bottom:0"/>
+      </div>
+      <button class="ab4 abb" onclick="addMatch()">+ 경기 등록</button>
+      <div class="ast">경기 목록 (${allMatches.length}개)</div>
+      ${allMatches.length === 0 ? '<div class="empty"><div class="empty-t">등록된 경기 없음</div></div>' :
+        allMatches.slice().reverse().map(m => `
+          <div style="background:var(--g0);border-radius:9px;padding:10px 11px;margin-bottom:6px;border:1px solid var(--g2)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <div style="font-size:11px;font-weight:700;color:var(--K)">${m.home_team} vs ${m.away_team}</div>
+              <button onclick="if(confirm('삭제?'))delMatch(${m.id})" style="background:none;border:none;font-size:14px;cursor:pointer;color:var(--R)">🗑️</button>
+            </div>
+            <div style="font-size:10px;color:var(--g5)">${m.tournament||''} ${m.round||''} · ${m.match_date||''}</div>
+            <div style="margin-top:6px;display:flex;gap:6px;align-items:center">
+              <input id="ms-h-${m.id}" type="number" value="${m.home_score??''}" placeholder="홈" style="width:48px;padding:5px 8px;border-radius:6px;border:1px solid var(--g3);font-size:12px;outline:none;color:var(--K)"/>
+              <span style="font-weight:700;color:var(--g4)">—</span>
+              <input id="ms-a-${m.id}" type="number" value="${m.away_score??''}" placeholder="원정" style="width:48px;padding:5px 8px;border-radius:6px;border:1px solid var(--g3);font-size:12px;outline:none;color:var(--K)"/>
+              <select id="ms-s-${m.id}" style="flex:1;padding:5px 8px;border-radius:6px;border:1px solid var(--g3);font-size:11px;outline:none;color:var(--K);background:var(--W)">
+                <option value="upcoming" ${m.status==='upcoming'?'selected':''}>예정</option>
+                <option value="live" ${m.status==='live'?'selected':''}>라이브</option>
+                <option value="done" ${m.status==='done'?'selected':''}>종료</option>
+              </select>
+              <button onclick="saveMatch(${m.id})" style="padding:5px 10px;background:var(--B);border:none;border-radius:6px;font-size:11px;font-weight:800;color:#fff;cursor:pointer">저장</button>
+            </div>
+          </div>`).join('')}`;
+  } else if (aTab === 'tr') {
+    el.innerHTML = `<div class="ast">이적 시장 설정</div>
+      <div class="tg-row">
+        <div><div class="tg-l">이적 시장 오픈</div><div class="tg-s">선수들이 입찰 가능해집니다</div></div>
+        <div class="tg ${cfgData['market_open']==='true'?'on':''}" onclick="togCfg('market_open',this)"><div class="tgk"></div></div>
+      </div>
+      <div class="fl" style="margin-top:10px">마감 일시 (선택)</div>
+      <input class="ain" id="market-dl" type="datetime-local" value="${cfgData['market_deadline']||''}"/>
+      <button class="ab4 abb" onclick="saveMarketDeadline()">마감 일시 저장</button>
+      <div class="ast">이적 시장 선수 등록</div>
+      <select class="ain" id="tr-sel">
+        <option value="">회원에서 선택...</option>
+        ${allUsers.filter(u=>!u.is_admin).map(u=>`<option value="${u.id}">${u.name} (${u.pos||'포지션없음'}) - ${u.region||'지역없음'}</option>`).join('')}
+      </select>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <label style="display:flex;align-items:center;gap:6px;flex:1;padding:8px;background:var(--g0);border-radius:9px;border:1px solid var(--g2);cursor:pointer">
+          <input type="checkbox" id="tr-expro" style="accent-color:var(--B)"/>
+          <span style="font-size:11px;font-weight:700;color:var(--g7)">선출 인증</span>
+        </label>
+      </div>
+      <button class="ab4 abb" onclick="addToMarket()">+ 이적 시장 등록</button>
+      <div class="ast">등록된 선수 (${allMarket.length}명)</div>
+      ${allMarket.length === 0 ? '<div class="empty"><div class="empty-t">등록된 선수 없음</div></div>' :
+        allMarket.map(p => `<div class="item-row">
+          <div style="width:28px;height:28px;border-radius:50%;background:${p.color||'#374151'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0">${p.name.slice(0,1)}</div>
+          <div style="flex:1"><div class="item-label">${p.name} <span class="pb p${(p.pos||'mf').toLowerCase()}">${p.pos||'?'}</span>${p.is_expro?'<span class="pb pex">선출</span>':''}</div><div class="item-sub">${p.region||''}</div></div>
+          <button class="item-del" onclick="if(confirm('삭제?'))delFromMarket(${p.id})">🗑️</button>
+        </div>`).join('')}`;
+  } else if (aTab === 'ev') {
+    el.innerHTML = `<div class="ast">평가 신청 목록</div>
+      <button class="ab4 abb" onclick="loadEvals()">📋 최신 신청 불러오기</button>
+      <div id="eval-list"><div style="font-size:12px;color:var(--g5);text-align:center;padding:16px">위 버튼을 눌러 불러오세요</div></div>`;
+  } else if (aTab === 'cfg') {
+    el.innerHTML = `<div class="ast">📢 공지 배너</div>
+      <textarea class="nta" id="a-notice" rows="2" placeholder="공지사항 (빈칸이면 숨김)">${cfgData['notice']||''}</textarea>
+      <button class="ab4 abb" style="margin-top:6px" onclick="svCfg('notice', document.getElementById('a-notice').value)">공지 저장</button>
+      <div class="ast">🎨 히어로 배너</div>
+      <input class="ain" id="a-badge" value="${cfgData['hero_badge']||''}" placeholder="배지 텍스트"/>
+      <input class="ain" id="a-title" value="${(cfgData['hero_title']||'').replace('\n','\\n')}" placeholder="제목 (줄바꿈=\\n)"/>
+      <input class="ain" id="a-sub" value="${cfgData['hero_sub']||''}" placeholder="부제목"/>
+      <button class="ab4 abk" onclick="svHero()">배너 저장</button>
+      <div class="ast">📢 광고 배너</div>
+      ${cfgData['home_ad_image']?`<img src="${cfgData['home_ad_image']}" style="width:100%;height:72px;object-fit:cover;border-radius:9px;display:block;margin-bottom:8px"/>`:''}
+      <label style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--Bl);border:1.5px dashed var(--B);border-radius:9px;padding:10px;cursor:pointer;font-size:12px;font-weight:700;color:var(--Bd);margin-bottom:8px">📷 광고 이미지 업로드<input type="file" accept="image/*" style="display:none" onchange="onAdImageChange(this)"/></label>
+      <div class="up-prog" id="ad-prog" style="margin-bottom:8px"><div class="up-prog-bar" id="ad-prog-bar"></div></div>
+      <input class="ain" id="a-ad-title" value="${cfgData['home_ad_title']||''}" placeholder="광고 제목"/>
+      <input class="ain" id="a-ad-sub" value="${cfgData['home_ad_sub']||''}" placeholder="광고 설명"/>
+      <input class="ain" id="a-ad-image" value="${cfgData['home_ad_image']||''}" placeholder="또는 이미지 URL 직접 입력"/>
+      <input class="ain" id="a-ad-link" value="${cfgData['home_ad_link']||''}" placeholder="광고 클릭 링크"/>
+      <button class="ab4 abb" onclick="saveAdConfig()">광고 저장</button>
+      <div class="ast">🔧 기능 ON/OFF</div>
+      <div class="tg-row">
+        <div><div class="tg-l">회원가입 허용</div><div class="tg-s">신규 가입 허용 여부</div></div>
+        <div class="tg ${cfgData['reg_open']!=='false'?'on':''}" onclick="togCfg('reg_open',this)"><div class="tgk"></div></div>
+      </div>`;
+  }
+}
+
+// ══ ADMIN 액션 ══
+async function addMatch() {
+  const tour = document.getElementById('mc-tour').value.trim();
+  const home = document.getElementById('mc-home').value.trim();
+  const away = document.getElementById('mc-away').value.trim();
+  if (!tour || !home || !away) { showT('대회명, 홈팀, 원정팀은 필수입니다'); return; }
+  showLoading('경기 등록 중...');
+  await sb.from('matches').insert({
+    tournament: tour, round: document.getElementById('mc-round').value.trim(),
+    home_team: home, away_team: away,
+    home_color: document.getElementById('mc-hc').value, away_color: document.getElementById('mc-ac').value,
+    match_date: document.getElementById('mc-date').value, match_time: document.getElementById('mc-time').value,
+    venue: document.getElementById('mc-venue').value.trim(),
+    status: document.getElementById('mc-status').value,
+    home_score: document.getElementById('mc-hs').value !== '' ? parseInt(document.getElementById('mc-hs').value) : null,
+    away_score: document.getElementById('mc-as').value !== '' ? parseInt(document.getElementById('mc-as').value) : null,
+  });
+  await loadAllData();
+  hideLoading();
+  showT('경기 등록 완료!');
+  rAdmin(); rHome();
+}
+
+async function saveMatch(id) {
+  showLoading('저장 중...');
+  await sb.from('matches').update({
+    home_score: document.getElementById('ms-h-'+id).value !== '' ? parseInt(document.getElementById('ms-h-'+id).value) : null,
+    away_score: document.getElementById('ms-a-'+id).value !== '' ? parseInt(document.getElementById('ms-a-'+id).value) : null,
+    status: document.getElementById('ms-s-'+id).value,
+  }).eq('id', id);
+  await loadAllData();
+  hideLoading();
+  showT('저장됨!');
+  rHome(); rTour();
+}
+
+async function delMatch(id) {
+  showLoading('삭제 중...');
+  await sb.from('matches').delete().eq('id', id);
+  await loadAllData();
+  hideLoading();
+  showT('삭제됨');
+  rAdmin();
+}
+
+async function addToMarket() {
+  const sel = document.getElementById('tr-sel').value;
+  if (!sel) { showT('선수를 선택해주세요'); return; }
+  const u = allUsers.find(x => String(x.id) === sel);
+  if (!u) return;
+  if (allMarket.find(p => p.user_id === u.id)) { showT('이미 등록된 선수입니다'); return; }
+  const colors = ['#1B55E8','#7C3AED','#DC2626','#059669','#D97706','#0891B2'];
+  showLoading('등록 중...');
+  await sb.from('market_players').insert({
+    user_id: u.id, name: u.name, pos: u.pos || 'MF',
+    region: u.region || '', age: '', team_name: u.team_name || '',
+    color: colors[allMarket.length % colors.length],
+    is_expro: document.getElementById('tr-expro').checked,
+    starting_bid: 0
+  });
+  await loadAllData();
+  hideLoading();
+  showT(`${u.name} 선수가 이적 시장에 등록되었습니다!`);
+  rAdmin(); rHome();
+}
+
+async function delFromMarket(id) {
+  showLoading('삭제 중...');
+  await sb.from('bids').delete().eq('player_id', id);
+  await sb.from('market_players').delete().eq('id', id);
+  await loadAllData();
+  hideLoading();
+  showT('삭제됨');
+  rAdmin();
+}
+
+async function adminDelTeam(tid) {
+  if (!confirm('팀을 삭제하시겠습니까?')) return;
+  showLoading('삭제 중...');
+  await sb.from('users').update({ team_id: null, team_name: '' }).eq('team_id', tid);
+  await sb.from('join_requests').delete().eq('team_id', tid);
+  await sb.from('teams').delete().eq('id', tid);
+  await loadAllData();
+  hideLoading();
+  showT('팀이 삭제되었습니다');
+  rAdmin();
+}
+
+async function togCfg(key, el) {
+  const cur = cfgData[key];
+  const newVal = (cur === 'true') ? 'false' : 'true';
+  el.classList.toggle('on', newVal === 'true');
+  await sb.from('app_config').upsert({ key, value: newVal });
+  cfgData[key] = newVal;
+  showT(newVal === 'true' ? '활성화됨' : '비활성화됨');
+  rHome();
+}
+
+async function svCfg(key, value) {
+  await sb.from('app_config').upsert({ key, value });
+  cfgData[key] = value;
+  showT('저장됨!');
+  rHome();
+}
+
+async function saveMarketDeadline() {
+  const dl = document.getElementById('market-dl').value;
+  await svCfg('market_deadline', dl);
+  if (dl && cfgData['market_open'] === 'true') startTimer(dl);
+}
+
+async function saveAdConfig(){
+  const pairs={home_ad_title:document.getElementById('a-ad-title').value.trim(),home_ad_sub:document.getElementById('a-ad-sub').value.trim(),home_ad_image:document.getElementById('a-ad-image').value.trim(),home_ad_link:document.getElementById('a-ad-link').value.trim()};
+  await Promise.all(Object.entries(pairs).map(([key,value])=>sb.from('app_config').upsert({key,value})));
+  Object.assign(cfgData,pairs);rHome();showT('광고 배너가 저장되었습니다');
+}
+async function svHero() {
+  const badge = document.getElementById('a-badge').value.trim();
+  const title = document.getElementById('a-title').value.replace(/\\n/g, '\n');
+  const sub = document.getElementById('a-sub').value.trim();
+  await Promise.all([
+    sb.from('app_config').upsert({ key: 'hero_badge', value: badge }),
+    sb.from('app_config').upsert({ key: 'hero_title', value: title }),
+    sb.from('app_config').upsert({ key: 'hero_sub', value: sub }),
+  ]);
+  cfgData['hero_badge'] = badge;
+  cfgData['hero_title'] = title;
+  cfgData['hero_sub'] = sub;
+  showT('배너 업데이트!');
+  rHome();
+}
+
+async function editStats(uid) {
+  const u = allUsers.find(x => x.id === uid);
+  if (!u) return;
+  const g = parseInt(prompt(`${u.name}의 득점 (현재: ${u.goals||0}):`, u.goals || 0));
+  if (isNaN(g)) return;
+  const a = parseInt(prompt(`어시스트 (현재: ${u.assists||0}):`, u.assists || 0));
+  if (isNaN(a)) return;
+  const m = parseInt(prompt(`경기 수 (현재: ${u.games||0}):`, u.games || 0));
+  if (isNaN(m)) return;
+  showLoading('저장 중...');
+  await sb.from('users').update({ goals: g, assists: a, games: m }).eq('id', uid);
+  await loadAllData();
+  hideLoading();
+  showT('통계 업데이트!');
+  rAdmin();
+}
+
+async function loadEvals() {
+  showLoading('불러오는 중...');
+  const { data } = await sb.from('eval_requests').select('*').order('created_at', { ascending: false });
+  hideLoading();
+  const el = document.getElementById('eval-list');
+  if (!data || data.length === 0) { el.innerHTML = '<div style="font-size:12px;color:var(--g5);text-align:center;padding:16px">신청 내역이 없습니다</div>'; return; }
+  el.innerHTML = data.map(r => `
+    <div class="u-row" style="flex-direction:column;align-items:flex-start;gap:5px">
+      <div style="display:flex;align-items:center;gap:6px;width:100%">
+        <div class="u-av">${r.name.slice(0,2)}</div>
+        <div style="flex:1"><div class="u-nm">${r.name} <span class="pb p${(r.pos||'mf').toLowerCase()}">${r.pos||'?'}</span></div><div class="u-if">${r.contact} · ${r.created_at?r.created_at.slice(0,10):''}</div></div>
+        <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;background:${r.status==='pending'?'var(--Bl)':'var(--g1)'};color:${r.status==='pending'?'var(--Bd)':'var(--g5)'}">${r.status==='pending'?'대기':'완료'}</span>
+      </div>
+      ${r.video_link?`<div style="font-size:10px;color:var(--B);word-break:break-all">${r.video_link}</div>`:''}
+    </div>`).join('');
+}
+
+// ══ 앱 시작! ══
+
+// ══ 추가 변수 ══
+let allPosts = [], allComments = [], allInvites = [], allMarketReqs = [];
+let currentPostCategory = 'free', teamEditId = null;
+
+// ══ 유틸 ══
+function esc(v=''){return String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));}
+function nl2br(v=''){return esc(v).replace(/\n/g,'<br>');}
+function formatMoney(v){return '₩'+(Number(v||0)).toLocaleString('ko-KR');}
+function normalizePhone(v=''){return String(v).replace(/\D/g,'');}
+function avatarHTML(url,fallback){return url?`<img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">`:(esc(fallback)||'?');}
+function getVideoEmbed(url){
+  if(!url)return'';
+  try{const u=new URL(url);if(u.hostname.includes('youtube.com')){const id=u.searchParams.get('v');return id?`https://www.youtube.com/embed/${id}`:'';}if(u.hostname.includes('youtu.be'))return`https://www.youtube.com/embed/${u.pathname.replace('/','')}`;}catch{}return url;
+}
+
+// ══ 프로필 편집 ══
+function openProfileEdit(){
+  if(!CU)return;
+  document.getElementById('pe-name').value=CU.name||'';
+  document.getElementById('pe-photo').value=CU.profile_image||'';
+  document.getElementById('pe-bio').value=CU.intro||'';
+  document.getElementById('pemod').classList.add('on');
+}
+async function saveProfileEdit(){
+  if(!CU)return;
+  const payload={name:document.getElementById('pe-name').value.trim(),profile_image:document.getElementById('pe-photo').value.trim(),intro:document.getElementById('pe-bio').value.trim()};
+  if(!payload.name){showT('이름을 입력해주세요');return;}
+  showLoading('프로필 저장 중...');
+  await sb.from('users').update(payload).eq('id',CU.id);
+  await loadAllData();
+  hideLoading();
+  CU=allUsers.find(u=>u.id===CU.id)||CU;
+  document.getElementById('pemod').classList.remove('on');
+  upProfile();rCommunityPlayers();
+  showT('프로필이 저장되었습니다');
+}
+
+// ══ 커뮤니티 게시판 ══
+function openCommunityComposer(){
+  if(commTab==='team'){openTeamEditor();return;}
+  if(commTab==='player'){showT('팀 탭에서 팀 가입 권유를 이용하세요');return;}
+  if(!CU){showT('로그인이 필요합니다');return;}
+  currentPostCategory=commTab==='video'?'video':'free';
+  document.getElementById('pmod-title').textContent=currentPostCategory==='video'?'영상 게시글 작성':'자유게시글 작성';
+  document.getElementById('pmod-sub').textContent=currentPostCategory==='video'?'영상 링크를 등록하면 좋아요와 공유가 가능합니다':'익명 없이 실명으로 등록됩니다';
+  document.getElementById('post-title').value='';
+  document.getElementById('post-body').value='';
+  document.getElementById('post-video-url').value='';
+  document.getElementById('post-video-wrap').style.display=currentPostCategory==='video'?'block':'none';
+  document.getElementById('pmod').classList.add('on');
+}
+async function submitCommunityPost(){
+  if(!CU){showT('로그인이 필요합니다');return;}
+  const title=document.getElementById('post-title').value.trim();
+  const content=document.getElementById('post-body').value.trim();
+  const videoUrl=document.getElementById('post-video-url').value.trim();
+  if(!title||!content){showT('제목과 내용을 입력해주세요');return;}
+  if(currentPostCategory==='video'&&!videoUrl){showT('영상 링크를 입력해주세요');return;}
+  showLoading('게시글 등록 중...');
+  await sb.from('community_posts').insert({category:currentPostCategory,author_id:CU.id,author_name:CU.name,author_image:CU.profile_image||'',title,content,video_url:videoUrl,like_count:0});
+  await loadAllData();
+  hideLoading();
+  document.getElementById('pmod').classList.remove('on');
+  rCommunityFeed(currentPostCategory);
+  showT('게시글이 등록되었습니다');
+}
+async function addComment(postId){
+  if(!CU){showT('로그인이 필요합니다');return;}
+  const input=document.getElementById('cmt-'+postId);
+  const content=input.value.trim();
+  if(!content)return;
+  showLoading('댓글 등록 중...');
+  await sb.from('community_comments').insert({post_id:postId,author_id:CU.id,author_name:CU.name,content});
+  await loadAllData();
+  hideLoading();
+  input.value='';
+  rCommunityFeed('free');rCommunityFeed('video');
+}
+async function toggleLike(postId){
+  const key='kamfa_like_'+postId;
+  if(localStorage.getItem(key)){showT('이미 좋아요를 눌렀습니다');return;}
+  const post=allPosts.find(p=>p.id===postId);
+  if(!post)return;
+  await sb.from('community_posts').update({like_count:(Number(post.like_count)||0)+1}).eq('id',postId);
+  localStorage.setItem(key,'1');
+  await loadAllData();
+  rCommunityFeed('video');
+}
+function sharePost(postId){
+  const post=allPosts.find(p=>p.id===postId);
+  if(!post)return;
+  const url=post.video_url||window.location.href;
+  if(navigator.share)navigator.share({title:post.title,text:post.content,url}).catch(()=>{});
+  else{navigator.clipboard.writeText(url).then(()=>showT('링크가 복사되었습니다')).catch(()=>showT(url));}
+}
+function renderPostList(posts,category){
+  if(posts.length===0)return`<div class="empty"><div class="empty-ico">${category==='video'?'🎬':'📝'}</div><div class="empty-t">아직 게시글이 없습니다</div><div class="empty-s">첫 글을 등록해보세요</div></div>`;
+  return posts.map(p=>{
+    const comments=(allComments||[]).filter(c=>c.post_id===p.id).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    const embed=category==='video'?getVideoEmbed(p.video_url):'';
+    return`<div style="background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:14px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:36px;height:36px;border-radius:50%;background:#1B55E8;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;overflow:hidden;flex-shrink:0">${avatarHTML(p.author_image,(p.author_name||'?').slice(0,2))}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--K)">${esc(p.author_name||'회원')}</div><div style="font-size:10px;color:var(--g5);margin-top:2px">${p.created_at?p.created_at.slice(0,16).replace('T',' '):''}</div></div>
+      </div>
+      <div style="font-size:14px;font-weight:800;color:var(--K);line-height:1.45">${esc(p.title)}</div>
+      <div style="font-size:12px;color:var(--g7);line-height:1.7;margin-top:8px;white-space:pre-wrap">${nl2br(p.content||'')}</div>
+      ${embed?`<iframe style="width:100%;border:0;border-radius:12px;background:#000;aspect-ratio:16/9;margin-top:10px" src="${esc(embed)}" allowfullscreen></iframe>`:(p.video_url?`<a href="${esc(p.video_url)}" target="_blank" rel="noopener" style="display:block;margin-top:10px;font-size:11px;color:var(--B)">영상 보기 ↗</a>`:'')}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        ${category==='video'?`<button style="padding:7px 12px;border-radius:20px;border:1px solid var(--g2);background:var(--W);font-size:10px;font-weight:800;color:var(--g5);cursor:pointer" onclick="toggleLike(${p.id})">❤️ ${Number(p.like_count||0)}</button><button style="padding:7px 12px;border-radius:20px;border:1px solid var(--g2);background:var(--W);font-size:10px;font-weight:800;color:var(--g5);cursor:pointer" onclick="sharePost(${p.id})">공유</button>`:''}
+        <span style="padding:7px 12px;border-radius:20px;border:1px solid var(--g2);background:var(--W);font-size:10px;font-weight:800;color:var(--g5)">💬 ${comments.length}</span>
+      </div>
+      <div style="margin-top:12px;border-top:1px solid var(--g1);padding-top:12px">
+        ${comments.map(co=>`<div style="padding:8px 0;border-bottom:1px solid var(--g1)"><div style="font-size:11px;font-weight:800;color:var(--K)">${esc(co.author_name||'회원')}</div><div style="font-size:11px;color:var(--g7);line-height:1.6;margin-top:2px;white-space:pre-wrap">${nl2br(co.content||'')}</div></div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--g3);font-size:12px;outline:none;font-family:inherit;background:var(--g0)" id="cmt-${p.id}" placeholder="댓글을 입력하세요" onkeydown="if(event.key==='Enter')addComment(${p.id})"/>
+          <button style="padding:0 14px;border:none;border-radius:10px;background:var(--B);color:#fff;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit" onclick="addComment(${p.id})">등록</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function rCommunityFeed(category){
+  const el=document.getElementById(category==='video'?'community-video-posts':'community-free-posts');
+  if(!el)return;
+  const posts=(allPosts||[]).filter(p=>(p.category||'free')===category).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  el.innerHTML=renderPostList(posts,category);
+}
+
+// ══ 팀 가입 권유 ══
+async function sendTeamInvite(uid){
+  if(!CU)return;
+  const team=allTeams.find(t=>t.captain_id===CU.id);
+  if(!team){showT('감독만 가입 권유를 보낼 수 있습니다');return;}
+  const player=allUsers.find(u=>u.id===uid);
+  if(!player||player.team_id){showT('이미 팀이 있는 선수입니다');return;}
+  if((allInvites||[]).find(i=>i.team_id===team.id&&i.player_id===uid&&i.status==='pending')){showT('이미 권유를 보냈습니다');return;}
+  const message=prompt('가입 권유 메시지를 입력해주세요',`${team.name}에서 함께 하실래요?`)||'';
+  showLoading('권유 보내는 중...');
+  await sb.from('team_invites').insert({team_id:team.id,team_name:team.name,captain_id:CU.id,player_id:uid,player_name:player.name,message,status:'pending'});
+  await loadAllData();
+  hideLoading();
+  showT(player.name+' 선수에게 가입 권유를 보냈습니다');
+}
+function rInvites(){
+  const sec=document.getElementById('my-invite-section');
+  const list=document.getElementById('invite-list');
+  if(!CU||!sec||!list)return;
+  const invites=(allInvites||[]).filter(i=>i.player_id===CU.id&&i.status==='pending');
+  if(invites.length===0){sec.style.display='none';return;}
+  sec.style.display='block';
+  list.innerHTML=invites.map(i=>`<div style="display:flex;align-items:center;gap:9px;padding:10px 11px;background:var(--g0);border-radius:10px;margin-bottom:7px;border:1px solid var(--g2)">
+    <div style="width:34px;height:34px;border-radius:50%;background:var(--Bm);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;flex-shrink:0">${esc((i.team_name||'?').slice(0,2))}</div>
+    <div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--K)">${esc(i.team_name||'팀')} 가입 제안</div><div style="font-size:10px;color:var(--g5);margin-top:1px">${esc(i.message||'감독이 팀 가입을 권유했습니다')}</div></div>
+    <div style="display:flex;gap:5px">
+      <button style="padding:5px 10px;background:var(--G);border:none;border-radius:7px;font-size:10px;font-weight:700;color:#fff;cursor:pointer" onclick="respondInvite(${i.id},'accepted')">수락</button>
+      <button style="padding:5px 10px;background:var(--g1);border:none;border-radius:7px;font-size:10px;font-weight:700;color:var(--g5);cursor:pointer" onclick="respondInvite(${i.id},'rejected')">거절</button>
+    </div>
+  </div>`).join('');
+}
+async function respondInvite(id,status){
+  const invite=(allInvites||[]).find(i=>i.id===id);
+  if(!invite||!CU)return;
+  showLoading('처리 중...');
+  await sb.from('team_invites').update({status}).eq('id',id);
+  if(status==='accepted')await sb.from('users').update({team_id:invite.team_id,team_name:invite.team_name}).eq('id',CU.id);
+  await loadAllData();
+  CU=allUsers.find(u=>u.id===CU.id)||CU;
+  hideLoading();
+  showT(status==='accepted'?'팀 가입이 완료되었습니다':'가입 권유를 거절했습니다');
+  upProfile();rInvites();rMyTeam();
+}
+
+// ══ 이적시장 신청 ══
+async function submitMarketRequest(){
+  if(!CU){showT('로그인이 필요합니다');return;}
+  if((allMarketReqs||[]).find(r=>r.user_id===CU.id&&r.status==='pending')){showT('이미 신청 대기 중입니다');return;}
+  showLoading('신청 중...');
+  await sb.from('market_requests').insert({user_id:CU.id,user_name:CU.name,pos:CU.pos||'',region:CU.region||'',note:document.getElementById('mr-note').value.trim(),video_url:document.getElementById('mr-video').value.trim(),status:'pending'});
+  await loadAllData();
+  hideLoading();
+  document.getElementById('mrmod').classList.remove('on');
+  document.getElementById('mr-note').value='';document.getElementById('mr-video').value='';
+  showT('이적시장 등록 신청이 접수되었습니다');
+}
+
+// ══ 캐시 충전 ══
+async function chargeCash(){
+  if(!CU){showT('로그인이 필요합니다');return;}
+  const raw=prompt('충전할 캐시 금액을 입력해주세요','10000');
+  const amt=parseInt(raw||'0',10);
+  if(!amt||amt<=0)return;
+  showLoading('캐시 충전 중...');
+  await sb.from('users').update({cash_balance:(CU.cash_balance||0)+amt}).eq('id',CU.id);
+  await loadAllData();
+  CU=allUsers.find(u=>u.id===CU.id)||CU;
+  hideLoading();
+  upProfile();
+  showT((amt).toLocaleString('ko-KR')+'원 충전 완료');
+}
+
+// ══ 팀 편집 (기존 createTeam을 openTeamEditor/saveTeamProfile로 교체) ══
+function openTeamEditor(teamId){
+  const team=teamId?allTeams.find(t=>t.id===teamId):null;
+  teamEditId=team?.id||null;
+  document.querySelector('#ctmod .mt2').textContent=team?'팀 정보 수정':'팀 만들기';
+  document.getElementById('ct-save-btn').textContent=team?'팀 정보 저장':'팀 만들기';
+  document.getElementById('ct-name').value=team?.name||'';
+  document.getElementById('ct-region').value=team?.region||'';
+  document.getElementById('ct-desc').value=team?.description||'';
+  document.getElementById('ctmod').classList.add('on');
+}
+
+// ══ 대회 사이트 이동 ══
+function openTournamentSite(){window.open('https://www.kamfa.co.kr','_blank','noopener');}
+
+
+
+// ════════════════════════════════════════
+//  이미지 업로드 시스템 (Supabase Storage)
+// ════════════════════════════════════════
+const IMG_BUCKET = 'kamfa-images';
+let _profilePhotoUrl = null;   // 업로드된 프로필 사진 URL
+let _teamLogoUrl = null;       // 업로드된 팀 로고 URL
+let _postImageUrl = null;      // 업로드된 게시글 이미지 URL
+
+// 진행바 제어
+function _setBar(barId, wrapId, pct) {
+  const bar = document.getElementById(barId);
+  const wrap = document.getElementById(wrapId);
+  if (bar) bar.style.width = pct + '%';
+  if (wrap) wrap.classList.toggle('on', pct > 0 && pct < 100);
+  if (pct >= 100 && wrap) setTimeout(() => wrap.classList.remove('on'), 700);
+}
+
+// Supabase Storage 업로드 → 공개 URL 반환
+async function _uploadImg(file, folder) {
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+  const path = folder + '/' + Date.now() + '_' + Math.random().toString(36).slice(2) + '.' + ext;
+  const { error } = await sb.storage.from(IMG_BUCKET).upload(path, file, {
+    cacheControl: '3600', upsert: false, contentType: file.type || 'image/jpeg'
+  });
+  if (error) throw new Error(error.message);
+  const { data } = sb.storage.from(IMG_BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+// Base64 폴백 (Storage 버킷 미설정 시)
+function _toBase64(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.readAsDataURL(file);
+  });
+}
+
+// 미리보기 즉시 표시
+function _previewInEl(elId, file) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const r = new FileReader();
+  r.onload = e => { el.innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"/>`; };
+  r.readAsDataURL(file);
+}
+
+// ── 프로필 사진 선택 ──
+async function onProfilePhotoChange(input) {
+  const file = input.files?.[0]; if (!file) return;
+  if (file.size > 5*1024*1024) { showT('5MB 이하 사진만 가능합니다'); return; }
+  _previewInEl('pe-photo-preview', file);
+  _setBar('pe-prog-bar', 'pe-prog', 30);
+  try {
+    _profilePhotoUrl = await _uploadImg(file, 'profiles');
+    _setBar('pe-prog-bar', 'pe-prog', 100);
+    showT('사진 준비 완료! 저장 버튼을 눌러주세요');
+  } catch(e) {
+    // Storage 없으면 base64 폴백
+    _profilePhotoUrl = await _toBase64(file);
+    _setBar('pe-prog-bar', 'pe-prog', 100);
+    showT('사진 선택됨 (로컬 저장)');
+  }
+}
+
+// ── 팀 로고 선택 ──
+async function onTeamLogoChange(input) {
+  const file = input.files?.[0]; if (!file) return;
+  if (file.size > 5*1024*1024) { showT('5MB 이하 사진만 가능합니다'); return; }
+  _previewInEl('ct-logo-preview', file);
+  _setBar('ct-prog-bar', 'ct-prog', 30);
+  try {
+    _teamLogoUrl = await _uploadImg(file, 'teams');
+    _setBar('ct-prog-bar', 'ct-prog', 100);
+    showT('팀 로고 준비 완료!');
+  } catch(e) {
+    _teamLogoUrl = await _toBase64(file);
+    _setBar('ct-prog-bar', 'ct-prog', 100);
+    showT('로고 선택됨 (로컬 저장)');
+  }
+}
+
+// ── 게시글 이미지 선택 ──
+async function onPostImageChange(input) {
+  const file = input.files?.[0]; if (!file) return;
+  if (file.size > 10*1024*1024) { showT('10MB 이하 사진만 가능합니다'); return; }
+  // 미리보기
+  const r = new FileReader();
+  r.onload = e => {
+    const img = document.getElementById('post-img-preview');
+    const wrap = document.getElementById('post-img-wrap');
+    if (img) img.src = e.target.result;
+    if (wrap) wrap.style.display = 'block';
+  };
+  r.readAsDataURL(file);
+  _setBar('post-prog-bar', 'post-prog', 30);
+  try {
+    _postImageUrl = await _uploadImg(file, 'posts');
+    _setBar('post-prog-bar', 'post-prog', 100);
+    showT('이미지 준비 완료!');
+  } catch(e) {
+    _postImageUrl = await _toBase64(file);
+    _setBar('post-prog-bar', 'post-prog', 100);
+    showT('이미지 선택됨 (로컬 저장)');
+  }
+}
+function clearPostImg() {
+  _postImageUrl = null;
+  const img = document.getElementById('post-img-preview');
+  const wrap = document.getElementById('post-img-wrap');
+  const input = document.getElementById('post-img-file');
+  if (img) img.src = '';
+  if (wrap) wrap.style.display = 'none';
+  if (input) input.value = '';
+}
+
+// ── 광고 이미지 선택 ──
+async function onAdImageChange(input) {
+  const file = input.files?.[0]; if (!file) return;
+  if (file.size > 10*1024*1024) { showT('10MB 이하 사진만 가능합니다'); return; }
+  _setBar('ad-prog-bar', 'ad-prog', 30);
+  try {
+    const url = await _uploadImg(file, 'ads');
+    _setBar('ad-prog-bar', 'ad-prog', 100);
+    const inp = document.getElementById('a-ad-image');
+    if (inp) inp.value = url;
+    showT('광고 이미지 업로드 완료! 저장 버튼을 눌러주세요');
+  } catch(e) {
+    _setBar('ad-prog-bar', 'ad-prog', 0);
+    // base64 폴백
+    const b64 = await _toBase64(file);
+    const inp = document.getElementById('a-ad-image');
+    if (inp) inp.value = b64;
+    showT('이미지 선택됨');
+  }
+}
+
+// ────────────────────────────────────────
+//  기존 함수 오버라이드 (업로드 연동)
+// ────────────────────────────────────────
+
+// 프로필 편집 열기
+const _origOpenProfileEdit = typeof openProfileEdit !== 'undefined' ? openProfileEdit : null;
+function openProfileEdit() {
+  if (!CU) return;
+  _profilePhotoUrl = null;
+  document.getElementById('pe-name').value = CU.name || '';
+  document.getElementById('pe-bio').value = CU.intro || '';
+  // 현재 사진 미리보기
+  const prev = document.getElementById('pe-photo-preview');
+  if (prev) {
+    if (CU.profile_image) {
+      prev.innerHTML = `<img src="${CU.profile_image}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
+    } else {
+      prev.innerHTML = '<div style="font-size:22px">📷</div><div style="font-size:9px;color:var(--g5);margin-top:2px">사진 선택</div>';
+    }
+  }
+  document.getElementById('pemod').classList.add('on');
+}
+
+// 프로필 저장
+const _origSaveProfileEdit = typeof saveProfileEdit !== 'undefined' ? saveProfileEdit : null;
+async function saveProfileEdit() {
+  if (!CU) return;
+  const name = document.getElementById('pe-name').value.trim();
+  const bio = document.getElementById('pe-bio').value.trim();
+  if (!name) { showT('이름을 입력해주세요'); return; }
+  const photoUrl = _profilePhotoUrl || CU.profile_image || '';
+  showLoading('프로필 저장 중...');
+  await sb.from('users').update({ name, profile_image: photoUrl, intro: bio }).eq('id', CU.id);
+  await loadAllData();
+  hideLoading();
+  CU = allUsers.find(u => u.id === CU.id) || CU;
+  _profilePhotoUrl = null;
+  document.getElementById('pemod').classList.remove('on');
+  upProfile();
+  rCommunityPlayers();
+  showT('프로필이 저장되었습니다');
+}
+
+// 팀 편집 열기
+const _origOpenTeamEditor = typeof openTeamEditor !== 'undefined' ? openTeamEditor : null;
+function openTeamEditor(teamId) {
+  const team = teamId ? allTeams.find(t => t.id === teamId) : null;
+  teamEditId = team?.id || null;
+  _teamLogoUrl = null;
+  // 폼 초기화
+  document.querySelector('#ctmod .mt2').textContent = team ? '팀 정보 수정' : '팀 만들기';
+  document.getElementById('ct-save-btn').textContent = team ? '팀 정보 저장' : '팀 만들기';
+  document.getElementById('ct-name').value = team?.name || '';
+  document.getElementById('ct-region').value = team?.region || '';
+  document.getElementById('ct-desc').value = team?.description || '';
+  const st = document.getElementById('ct-stadium'); if (st) st.value = team?.stadium || '';
+  const un = document.getElementById('ct-uniform'); if (un) un.value = team?.uniform || '';
+  const ar = document.getElementById('ct-area'); if (ar) ar.value = team?.activity_area || '';
+  // 로고 미리보기
+  const prev = document.getElementById('ct-logo-preview');
+  if (prev) {
+    if (team?.logo_url) {
+      prev.innerHTML = `<img src="${team.logo_url}" style="width:100%;height:100%;object-fit:cover;border-radius:12px"/>`;
+    } else {
+      prev.innerHTML = '<div style="font-size:24px">🏆</div><div style="font-size:9px;color:var(--B);margin-top:2px">선택</div>';
+    }
+  }
+  // 색상
+  ctColor = team?.color || '#1B55E8';
+  document.querySelectorAll('#ct-colors div').forEach(d => d.style.borderColor = 'transparent');
+  const sel = [...document.querySelectorAll('#ct-colors div')].find(d => (d.getAttribute('onclick') || '').includes(ctColor));
+  if (sel) sel.style.borderColor = '#000';
+  document.getElementById('ctmod').classList.add('on');
+}
+
+// 팀 저장
+const _origSaveTeamProfile = typeof saveTeamProfile !== 'undefined' ? saveTeamProfile : null;
+async function saveTeamProfile() {
+  if (!CU) { showT('로그인이 필요합니다'); return; }
+  const name = document.getElementById('ct-name').value.trim();
+  const region = document.getElementById('ct-region').value;
+  if (!name) { showT('팀 이름을 입력해주세요'); return; }
+  if (!region) { showT('지역을 선택해주세요'); return; }
+  if (!teamEditId) {
+    if (allTeams.some(t => t.captain_id === CU.id)) { showT('이미 팀을 만드셨습니다'); return; }
+    if (CU.team_id) { showT('먼저 현재 팀에서 탈퇴해주세요'); return; }
+  }
+  const existTeam = teamEditId ? allTeams.find(t => t.id === teamEditId) : null;
+  const payload = {
+    name, region,
+    color: ctColor,
+    description: document.getElementById('ct-desc').value.trim(),
+    logo_url: _teamLogoUrl || existTeam?.logo_url || '',
+    stadium: (document.getElementById('ct-stadium')?.value || '').trim(),
+    uniform: (document.getElementById('ct-uniform')?.value || '').trim(),
+    activity_area: (document.getElementById('ct-area')?.value || '').trim(),
+    captain_id: CU.id,
+    captain_name: CU.name,
+  };
+  showLoading(teamEditId ? '팀 정보 저장 중...' : '팀 만드는 중...');
+  let error, team;
+  if (teamEditId) {
+    const r = await sb.from('teams').update(payload).eq('id', teamEditId).select().single();
+    error = r.error; team = r.data;
+  } else {
+    const r = await sb.from('teams').insert(payload).select().single();
+    error = r.error; team = r.data;
+  }
+  if (error) { hideLoading(); showT('오류: ' + error.message); return; }
+  if (!teamEditId) {
+    await sb.from('users').update({ team_id: team.id, team_name: name }).eq('id', CU.id);
+  } else {
+    await sb.from('users').update({ team_name: name }).eq('team_id', teamEditId);
+  }
+  await loadAllData();
+  hideLoading();
+  CU = allUsers.find(u => u.id === CU.id) || CU;
+  _teamLogoUrl = null;
+  document.getElementById('ctmod').classList.remove('on');
+  showT(teamEditId ? '팀 정보가 저장되었습니다' : `"${name}" 팀이 만들어졌습니다! 🎉`);
+  upProfile(); rMyTeam(); rCommunityTeams(); rHome();
+}
+
+// 게시글 등록 (이미지 + 링크 포함)
+async function submitCommunityPost() {
+  if (!CU) { showT('로그인이 필요합니다'); return; }
+  const title = (document.getElementById('post-title')?.value || '').trim();
+  const content = (document.getElementById('post-body')?.value || '').trim();
+  const videoUrl = (document.getElementById('post-video-url')?.value || '').trim();
+  const linkUrl = (document.getElementById('post-link-url')?.value || '').trim();
+  if (!title || !content) { showT('제목과 내용을 입력해주세요'); return; }
+  if (currentPostCategory === 'video' && !videoUrl) { showT('영상 링크를 입력해주세요'); return; }
+  showLoading('게시글 등록 중...');
+  await sb.from('community_posts').insert({
+    category: currentPostCategory,
+    author_id: CU.id,
+    author_name: CU.name,
+    author_image: CU.profile_image || '',
+    title, content,
+    video_url: videoUrl || '',
+    image_url: _postImageUrl || '',
+    link_url: linkUrl || '',
+    like_count: 0,
+  });
+  await loadAllData();
+  hideLoading();
+  _postImageUrl = null;
+  clearPostImg();
+  ['post-title','post-body','post-link-url','post-video-url'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('pmod').classList.remove('on');
+  rCommunityFeed(currentPostCategory);
+  showT('게시글이 등록되었습니다! ✅');
+}
+
+// 게시글 렌더링 오버라이드 (이미지 + 링크 표시 추가)
+function renderPostList(posts, category) {
+  if (!posts || posts.length === 0) return `<div class="empty"><div class="empty-ico">${category==='video'?'🎬':'📝'}</div><div class="empty-t">아직 게시글이 없습니다</div><div class="empty-s">첫 글을 등록해보세요</div></div>`;
+  function getEmbed(url) {
+    if (!url) return '';
+    try {
+      const u = new URL(url);
+      if (u.hostname.includes('youtube.com')) { const id=u.searchParams.get('v'); return id?`https://www.youtube.com/embed/${id}`:''; }
+      if (u.hostname.includes('youtu.be')) return `https://www.youtube.com/embed/${u.pathname.slice(1)}`;
+    } catch {}
+    return url;
+  }
+  function e(v){return String(v||'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));}
+  function nl2br(v){return e(v).replace(/\n/g,'<br>');}
+
+  return posts.map(p => {
+    const embed = category === 'video' ? getEmbed(p.video_url) : '';
+    const cmts = (allComments||[]).filter(c => c.post_id === p.id).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    return `<div style="background:var(--W);border-radius:14px;border:1px solid var(--g2);padding:14px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--B);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;overflow:hidden;flex-shrink:0">${p.author_image?`<img src="${e(p.author_image)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`:(e(p.author_name||'?').slice(0,2))}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--K)">${e(p.author_name||'회원')}</div><div style="font-size:10px;color:var(--g5);margin-top:1px">${p.created_at?p.created_at.slice(0,16).replace('T',' '):''}</div></div>
+      </div>
+      <div style="font-size:14px;font-weight:800;color:var(--K);line-height:1.45">${e(p.title)}</div>
+      <div style="font-size:12px;color:var(--g7);line-height:1.7;margin-top:8px;white-space:pre-wrap">${nl2br(p.content||'')}</div>
+      ${p.image_url?`<img src="${e(p.image_url)}" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;display:block;margin-top:10px" onerror="this.style.display='none'"/>`:''}
+      ${embed?`<iframe style="width:100%;border:0;border-radius:12px;background:#000;aspect-ratio:16/9;margin-top:10px" src="${e(embed)}" allowfullscreen></iframe>`:(p.video_url?`<a href="${e(p.video_url)}" target="_blank" rel="noopener" style="display:block;margin-top:10px;font-size:11px;color:var(--B)">▶️ 영상 보기 ↗</a>`:'')}
+      ${p.link_url?`<a href="${e(p.link_url)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:8px;background:var(--g0);border:1px solid var(--g2);border-radius:10px;padding:10px 12px;margin-top:10px;text-decoration:none"><span style="font-size:14px">🔗</span><span style="font-size:11px;color:var(--B);font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(p.link_url)}</span><span style="font-size:12px;color:var(--g4)">↗</span></a>`:''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        ${category==='video'?`<button style="padding:7px 12px;border-radius:20px;border:1px solid var(--g2);background:var(--W);font-size:10px;font-weight:800;color:var(--g5);cursor:pointer" onclick="toggleLike(${p.id})">❤️ ${Number(p.like_count||0)}</button><button style="padding:7px 12px;border-radius:20px;border:1px solid var(--g2);background:var(--W);font-size:10px;font-weight:800;color:var(--g5);cursor:pointer" onclick="sharePost(${p.id})">공유</button>`:''}
+        <span style="padding:7px 12px;border-radius:20px;border:1px solid var(--g2);background:var(--W);font-size:10px;font-weight:800;color:var(--g5)">💬 ${cmts.length}</span>
+      </div>
+      <div style="margin-top:12px;border-top:1px solid var(--g1);padding-top:12px">
+        ${cmts.map(co=>`<div style="padding:8px 0;border-bottom:1px solid var(--g1)"><span style="font-size:11px;font-weight:800;color:var(--K)">${e(co.author_name||'회원')}</span> <span style="font-size:11px;color:var(--g7);white-space:pre-wrap">${nl2br(co.content||'')}</span></div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--g3);font-size:12px;outline:none;font-family:inherit;background:var(--g0)" id="cmt-${p.id}" placeholder="댓글을 입력하세요" onkeydown="if(event.key==='Enter')addComment(${p.id})"/>
+          <button style="padding:0 14px;border:none;border-radius:10px;background:var(--B);color:#fff;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit" onclick="addComment(${p.id})">등록</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+appInit();
+</script>
+</body>
+</html>
